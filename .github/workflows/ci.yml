@@ -74,6 +74,16 @@ jobs:
       # component that asks for a message group its screen does not send.
       - name: Translations against English
         run: npm run check:messages
+      # Contrast drifts as quietly: a token nudged for one screen, and a pair on
+      # another drops below AA in a theme nobody looked at. Every text-on-fill
+      # pair the source writes — on one element, or inside a fill in the JSX —
+      # and every ground an ink with no fill of its own can land on, measured in
+      # every theme. A theme other than the diner below AA fails; so does a new
+      # diner pair below AA (its nine older ones are frozen at today's ratio), a
+      # fill that carries text without writing its own text-*, and a fill class
+      # the colour rule cannot place ("Themes" in docs/architecture.md).
+      - name: Contrast in every theme
+        run: npm run check:contrast
       # The wizards are shell, and nothing else in this job executes shell.
       # Each test file runs its script in a sandbox: a temp directory, stub
       # executables for docker, gh and curl, and a PATH that holds only those

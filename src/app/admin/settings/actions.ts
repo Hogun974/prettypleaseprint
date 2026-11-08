@@ -9,6 +9,7 @@ import { requireFreshAuth } from "@/lib/reauth";
 import { offeredLocales } from "@/i18n/catalogue";
 import { SOURCE_LOCALE } from "@/i18n/locales";
 import { DEFAULT_SLICER, isSlicer } from "@/lib/slicers";
+import { BUILT_IN_THEME, isThemeChoice } from "@/lib/theme";
 import {
   DisplayName,
   SETTINGS_ID,
@@ -71,6 +72,11 @@ function ignored(field: SettingKey, before: Stored): unknown {
     const value = before.defaultSlicer ?? null;
     return value !== null && !isSlicer(value) ? value : undefined;
   }
+  if (field === "defaultTheme") {
+    // A theme a later version no longer has, or a row written by hand.
+    const value = before.defaultTheme ?? null;
+    return value !== null && !isThemeChoice(value) ? value : undefined;
+  }
   const value = before[field];
   return value !== null && !DisplayName.safeParse(value).success ? value : undefined;
 }
@@ -125,11 +131,12 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
         ? formData.getAll("importSources").map(String)
         : // The language select's empty option is English, the built-in
           // default; "en" itself means the same, and is not stored either.
-          // Likewise the slicer's: empty is PrusaSlicer, and so is "prusa".
+          // Likewise the slicer's: empty is PrusaSlicer, and so is "prusa"; and
+          // the theme's: the diner, chosen or left, is no row.
           text(
             formData,
             field,
-            field === "defaultLocale" ? SOURCE_LOCALE : field === "defaultSlicer" ? DEFAULT_SLICER : unsaved[field].value,
+            field === "defaultLocale" ? SOURCE_LOCALE : field === "defaultSlicer" ? DEFAULT_SLICER : field === "defaultTheme" ? BUILT_IN_THEME : unsaved[field].value,
           );
   }
   const parsed = SettingsInput.safeParse(raw);
@@ -146,7 +153,7 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
         ON CONFLICT ("id") DO NOTHING`;
       const [row] = await tx.$queryRaw<Stored[]>`
         SELECT "passkeyRpName", COALESCE("importSources", ARRAY[]::TEXT[]) AS "importSources", "mailFromName",
-               "defaultLocale", "defaultSlicer"
+               "defaultLocale", "defaultSlicer", "defaultTheme"
         FROM "instanceSettings" WHERE "id" = ${SETTINGS_ID} FOR UPDATE`;
       const before: Stored = row!;
       const next: Stored = { ...before, ...input };

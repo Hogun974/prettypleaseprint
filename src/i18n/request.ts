@@ -1,9 +1,7 @@
 import { headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
-import { currentUser } from "@/lib/authz";
-import { db } from "@/lib/db";
-import { instanceLocale } from "@/lib/settings";
+import { viewerPreferences } from "@/lib/viewer-preferences";
 import { catalogueFor, offeredLocales, pageMessageHandling } from "./catalogue";
 import { resolveLocale } from "./locales";
 
@@ -19,15 +17,15 @@ import { resolveLocale } from "./locales";
  * `getTranslations`, and next-intl's date, number and plural formatting all
  * read the locale returned here, so they cannot disagree.
  *
- * The person's choice costs one query for whoever is signed in: the session
- * is the page's own (`currentUser` is cached for the request, so this and the
- * page's `requireUser` are one session read), and the column one more read.
- * Not part of the session: Better Auth's session carries only the fields it is
- * told about, and putting this one there would put it on its JSON endpoints
- * too, for one query saved. The instance's default is the settings row's
- * primary-key lookup (`instanceLocale`, src/lib/settings.ts), read per
- * request like every setting there, so a change on /admin/settings applies to
- * the next page; it is read beside the session, not after it.
+ * The person's choice and the instance's default come from
+ * `viewerPreferences` (src/lib/viewer-preferences.ts): the page's own session
+ * (`currentUser` is cached for the request, so this and the page's
+ * `requireUser` are one session read), one read of the person's row and the
+ * settings row's primary-key lookup, read beside the session rather than after
+ * it. The root layout's theme reads the same, cached for the request, so the
+ * language and the theme between them cost those reads once. The settings are
+ * read per request like every setting, so a change on /admin/settings applies
+ * to the next page.
  *
  * A message that fails to format shows English, never its key
  * (`pageMessageHandling`, ./catalogue.ts) — and a translated one that cannot
@@ -39,14 +37,11 @@ import { resolveLocale } from "./locales";
  * inline scripts, which no static page could carry.
  */
 export default getRequestConfig(async () => {
-  const [user, requestHeaders, instanceDefault] = await Promise.all([currentUser(), headers(), instanceLocale()]);
-  const row = user
-    ? await db.user.findUnique({ where: { id: user.id }, select: { preferredLocale: true } })
-    : null;
+  const [{ preferredLocale, settings }, requestHeaders] = await Promise.all([viewerPreferences(), headers()]);
   const chosen = resolveLocale({
-    preference: row?.preferredLocale,
+    preference: preferredLocale,
     acceptLanguage: requestHeaders.get("accept-language"),
-    instanceDefault,
+    instanceDefault: settings.defaultLocale.value,
     offered: offeredLocales(),
   });
   // The locale the catalogue turned out to be, not the one asked for: if a

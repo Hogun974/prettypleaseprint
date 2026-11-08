@@ -21,7 +21,9 @@ Every colour the viewer draws with, lamps included, is a theme variable in
 `globals.css`, read with `getComputedStyle`; a missing one is reported rather
 than guessed. The lamps have tokens of their own, so a darker theme does not
 mean a darker lamp. Tokens only code reads sit in an `@theme static` block,
-because Tailwind drops theme variables that no class uses.
+because Tailwind drops theme variables that no class uses. Under "follow the
+system" the palette can change with the viewer open, so it repaints the scene
+when the system's light or dark setting does ([Themes](#themes)).
 
 It declines anything over **50 MB** (`VIEWER_MAX_BYTES`) and says so, with the
 model's size drawn against that limit so "180 MB" means something. That is not
@@ -332,6 +334,120 @@ request, and the session hook reads it back.
 of what matters is what the app refuses, and only a far end willing to
 misbehave can show that.
 
+## Themes
+
+The diner is a palette of tokens — the `@theme` blocks in
+[`src/app/globals.css`](../src/app/globals.css) — and a theme is another
+value for some of them (#105). There are two: **Diner**, the default, and
+**Diner after hours**, the same diner at night: a dark counter, the neon still
+lit. [`src/app/themes/after-hours.css`](../src/app/themes/after-hours.css)
+is the whole of it, and its header says why each group of tokens moves the way
+it does.
+
+**Which theme a page is drawn in** is decided on the server, and written on
+`<html data-theme="…">` by the root layout, so the first paint is already in
+it: a theme a script applied after load would flash the diner on every page.
+The order is `resolveTheme`'s ([`src/lib/theme.ts`](../src/lib/theme.ts)):
+the person's choice on `/me` (`User.preferredTheme`), then the instance's
+default (`instanceSettings.defaultTheme`, or `DEFAULT_THEME`, on the
+settings page), then the diner. A page nobody is signed in to gets the
+instance's. A stored value naming no theme this build has is passed over for
+the next one down. Both reads come from `viewerPreferences`, cached for the
+request and shared with next-intl's language, so a theme costs no query of its
+own.
+
+**"Follow the system"** is stored as `auto` and written as it is; a media
+query in `after-hours.css` turns it into after hours where
+`prefers-color-scheme` is dark. The server never learns the system's
+setting, there is no script, and an open page follows the system when it
+changes.
+
+**The colour rule at night.** *Bright fills carry dark ink*, and components
+lean on it without saying so: `text-ink` is written on a cream card and on a
+sun-yellow chip alike, because by day the ink is the same. After hours makes
+`ink` light, and on the yellow chip that would be light text on yellow. So a
+fill says which ink `text-ink` means on it and inside it, and no component
+changed:
+
+- **Signs** — `bg-sun`, `bg-aqua`, `bg-mint`, `bg-cherry`, `bg-chrome` and
+  the `-dk` fills — swap `ink`, `ink-2` and `ink-3` for
+  `--color-sign-ink`, `-2`, `-3`.
+- **The counter** — `bg-cream`, `-2`, `-3`, `bg-porcelain` and the four
+  washes — put the counter's ink back (`--color-counter-ink*`), for a card
+  on a sign: the tickets on the queue's yellow "Waiting on you" panel.
+
+Each swap is declared on the fill's utility, at the end of `globals.css`, so
+variants come with it: `hover:bg-sun` swaps the ink exactly while the yellow
+is there. In the diner every swap puts back the value it replaces.
+
+What a swap changes is what `text-ink` resolves to, not `color`: `color`
+inherits as a computed value, so an element on a sign that writes no `text-*`
+keeps its parent's colour, which at night is the counter's light ink, on
+yellow. **An element that carries text on a fill writes its own `text-*`** —
+every one does today, and `check:contrast` fails one that does not. (Putting
+`color:` on the fill instead would recolour a fill under a `text-cream`
+parent in the diner.)
+
+The other tokens a dark counter needed are each the diner's value by default, so the
+diner renders as it did, to the pixel:
+
+| token | what it is | why not an existing one |
+| --- | --- | --- |
+| `--color-sign-ink`, `-2`, `-3` | the ink a sign carries | `ink` is the counter's |
+| `--color-counter-ink`, `-2`, `-3` | the counter's inks, settled at the root | a sign has redeclared `ink` by the time a card inside it looks |
+| `--color-stamp` | the hard offset shadow | Tailwind writes the shadow into each utility, where `ink` would be a sign's |
+| `--color-swatch-mark` | the `?` on a "whatever" swatch | it was `text-cream`, and cream is the counter |
+| `--color-board`, `--color-board-ink` | the header's band, dark in every theme, and its links | they were `bg-ink` and `text-cream`, which turn over with the counter and would light the band up |
+
+Not themed: e-mails (a mail client has no CSS variables), the API console at
+`/docs`, and the favicon.
+
+### Measuring it
+
+`npm run check:contrast` is in CI. It reads the palettes and the sign and
+counter lists out of the CSS rather than restating them, and measures, in every
+theme: each text-on-fill pair written on one element in `src/` and its
+`hover:`, `disabled:` … variants; each `text-*` written inside a fill in the
+same file's JSX, against that fill (a coloured ink in a sign included, and a
+ternary paired branch with branch); every counter ink on every counter ground
+and on the page (the build plate's grid included), and every sign ink on every
+sign, because an ink written with no fill of its own lands on whatever is
+around it; and keylines, the focus ring, each sign's edge and what sits on the
+header's band, at 3:1. It fails a theme below AA, a fill that carries text and
+writes no `text-*`, a fill class it cannot place as sign or counter, a theme
+listed without its CSS, and a choice with no English name.
+
+After hours clears AA on all 124 pairs; the tightest is `cherry` on
+`sun-wash`, at 4.53:1. **The diner's own nine below AA** are older than the
+check, and fixing them means changing how the default looks, which a theme
+must not do. They are frozen at today's ratio (`DINER_BELOW_AA` in the
+script): any other diner pair below AA fails, and so does one of these getting
+worse. They are worth a change of their own.
+
+| diner pair | ratio | where |
+| --- | --- | --- |
+| `ink-3` on porcelain | 4.13 | the typed meta line on every card, placeholders |
+| `ink` on cherry | 3.91 | Delivery, Shipped and High chips, "needs a look" |
+| `ink-3` on cream-2 | 3.39 | meta lines on counter panels, the rail's note |
+| `cream` on cherry | 4.09 | `hover:bg-cherry hover:text-cream` on Remove, Delete |
+| `cherry` on cream | 4.09 | `hover:text-cherry` on links |
+| `ink-3` on the page | 3.24 | the footer, notes under a form (where the grid's lines cross) |
+| focus ring on the header's band | 2.67, for 3 | a focused link in the header |
+| `ink-3` on sun-wash | 3.60 | the time under an unread Activity item, the owner's comments |
+| `ink-3` on sun | 2.22 | the drop zone's "or click to choose a file", while a file is dragged over |
+
+### Adding a theme
+
+1. A file in `src/app/themes/<id>.css` with a `@custom-variant <id>` and a
+   `:root { @variant <id> { … } }` block of token values — copy
+   `after-hours.css` — imported at the top of `globals.css`. Only tokens:
+   a component that needs to know its theme is a token missing.
+2. Its id, name and description in `THEMES`, its key in `THEME_KEY`, and its
+   name under `themes` in every `messages/*.json`: that is what `/me`, the
+   settings page and the audit log show.
+3. `npm run check:contrast` until it passes, then look at every page in it.
+   `auto` stays the diner by day and after hours by night.
+
 ## Decisions taken against the handoff
 
 The handoff contradicts itself in two places and leaves three things open.
@@ -569,6 +685,8 @@ src/lib/
   benefits.ts            the owner-managed benefits (tip) catalogue
   catalog.ts             request schemas, priorities and catalogue types, shared with the browser
   catalog-data.ts        live material/colour reads and the authoritative lookup
+  theme.ts               the themes, and the order a page's theme is chosen in
+  viewer-preferences.ts  the reader's own choices and the instance's, read once a request
   models.ts              upload validation + mesh measurement
   intake.ts              bytes into a ticket — shared by upload and import
   import.ts              fetching a model from Printables, and what it refuses

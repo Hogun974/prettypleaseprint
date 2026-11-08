@@ -895,6 +895,7 @@ owner changes them in the app, under **Settings** (`/admin/settings`):
 - the language for anybody who has not chosen one ([`DEFAULT_LOCALE`](#language)),
 - the slicer the ticket's button names for anybody who has not chosen one
   ([`DEFAULT_SLICER`](#slicer)),
+- the theme for anybody who has not chosen one ([`DEFAULT_THEME`](#theme)),
 - whether people can import from a link (`IMPORT_SOURCES`).
 
 A change applies to the next request. Saving asks the owner to confirm who
@@ -975,6 +976,34 @@ are ignored, as for `DEFAULT_LOCALE`. Anything else is ignored rather than
 stopping the app — `[settings] DEFAULT_SLICER="…" is ignored` in the app's log,
 once, with the ones it knows — and the field stays locked, so the button names
 PrusaSlicer.
+
+
+### Theme
+
+Nothing to set. The app is drawn as a 1950s diner — **Diner** — or, for whoever
+picks it on their profile, **Diner after hours**: the same diner at night, a
+dark counter with the neon still lit. *Follow the system* is the diner while a
+person's device is set to light and after hours while it is set to dark.
+
+What everybody else gets — whoever has not chosen, and every page nobody is
+signed in to, such as the sign-in page — is the owner's to choose, under
+**Settings** (*Theme for anybody who has not chosen one*); the diner until
+then. It applies to the next request, and is on the audit trail like the
+page's other settings.
+
+To pin it from outside instead, set the variable; the field is then shown
+locked:
+
+```sh
+DEFAULT_THEME="after-hours"   # or "diner", or "auto" to follow each person's system
+```
+
+Case does not matter (`After-Hours` is `after-hours`). One the image does
+not have is ignored rather than stopping the app —
+`[settings] DEFAULT_THEME="…" is ignored` in the app's log, once, with the
+ones it does have — and the field stays locked, so the instance is drawn as
+the diner. How themes work, and how to add one, is in
+[the architecture notes](architecture.md#themes).
 
 ### What to back up
 

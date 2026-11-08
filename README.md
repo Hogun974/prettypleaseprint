@@ -79,6 +79,10 @@ that: there is no multi-tenancy, no billing, and no queue theory.
   request, a ticket moving, a comment. Each person can switch it off on their
   profile. The printer owner has a **Mail** page that sends a test message and
   shows every email the app sends, as it is sent.
+- **The diner after hours** — a dark theme that keeps the look: a walnut
+  counter, the neon still lit. Each person picks it, the diner or *follow the
+  system* on their profile; the printer owner sets what everybody else gets.
+  See **[Themes](docs/architecture.md#themes)**.
 - **Talk on the ticket** — a conversation thread per request, so "can you do it
   in teal" lives with the model rather than in a chat app.
 - **Owner-managed benefits** — the "what's in it for you" tips are the printer

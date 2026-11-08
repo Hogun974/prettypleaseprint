@@ -148,6 +148,13 @@
       "save": "Save",
       "refused": "That language is not offered here, so nothing was changed."
     },
+    "theme": {
+      "heading": "Theme",
+      "lead": "How these pages look to you. “Follow the system” is the diner while your device is set to light and after hours while it is set to dark, and changes when it does.",
+      "house": "This instance’s default ({name})",
+      "save": "Save",
+      "refused": "That theme is not offered here, so nothing was changed."
+    },
     "slicer": {
       "heading": "Slicer",
       "lead": "The slicer the “Open in …” button on your tickets names. Only the words change: which slicer opens is up to the helper on your own machine, set by <mono>PPP_SLICER_PROFILE</mono> in its <mono>slicer.conf</mono>.",
@@ -157,6 +164,11 @@
       "save": "Save",
       "refused": "That slicer is not on the list, so nothing was changed."
     }
+  },
+  "themes": {
+    "diner": "Diner",
+    "afterHours": "Diner after hours",
+    "auto": "Follow the system — the diner by day, after hours in dark mode"
   },
   "adminSso": {
     "ownerNotConnected": "Passwords are off and you have not connected {name}. Nobody can sign in as the printer owner. Turn local sign-in back on, connect {name} from your page, then turn it off again."
@@ -274,12 +286,14 @@
     "none": "none",
     "noName": "no name",
     "builtInLanguage": "English, the built-in default",
+    "builtInTheme": "Diner, the built-in default",
     "builtInSlicer": "PrusaSlicer, the built-in default",
     "otherSlicer": "another slicer",
     "fields": {
       "passkeyRpName": "passkey name",
       "mailFromName": "mail sender name",
       "defaultLocale": "default language",
+      "defaultTheme": "default theme",
       "defaultSlicer": "default slicer",
       "importSources": "importing from"
     }
@@ -308,6 +322,11 @@
         "help": "For a visitor whose browser asks for none of the languages this app has, and for mail to anybody who has not picked one on their profile — invitations included. Everyone can still choose their own.",
         "builtIn": "English, the built-in default"
       },
+      "defaultTheme": {
+        "label": "Theme for anybody who has not chosen one",
+        "help": "For everybody who has not picked a theme on their profile, and for the pages nobody is signed in to, such as the sign-in page. Everyone can still choose their own.",
+        "builtIn": "Diner, the built-in default"
+      },
       "defaultSlicer": {
         "label": "Slicer for anybody who has not chosen one",
         "help": "The slicer the “Open in …” button on every ticket names, for anybody who has not picked one on their profile. Only the words change: the helper on each person’s machine decides which slicer opens.",
@@ -330,6 +349,7 @@
       "invalid": "{field} cannot be saved like that: use at most 64 characters, on one line, without \" < > \\ or invisible formatting characters. Nothing was saved.",
       "invalidSources": "That is not a site this app can import from. Nothing was saved.",
       "invalidLocale": "That is not a language this app has. Nothing was saved.",
+      "invalidTheme": "That is not a theme this app has. Nothing was saved.",
       "invalidSlicer": "That is not a slicer this app can name. Nothing was saved.",
       "unknown": "That form named a setting this page does not have. Nothing was saved.",
       "aField": "A setting"

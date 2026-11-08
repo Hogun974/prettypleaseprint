@@ -16,15 +16,16 @@ import "./_env";
  * audit trail (and what the audit page then shows), that two saves at once
  * leave an unbroken trail, and that a save is in force on the very next
  * request — the passkey prompt's name, the sender of a real message (read
- * back from Mailpit), and whether importing is offered — and, for the
- * default slicer (#102), what the "Open in …" button on a ticket says, with
- * each person's own choice on /me laid over it.
+ * back from Mailpit), whether importing is offered, the theme a page that
+ * nobody has chosen for is drawn in — and, for the default slicer (#102),
+ * what the "Open in …" button on a ticket says, with each person's own
+ * choice on /me laid over it.
  *
  * Which field is locked is the running app's environment's to say, and the
  * suite follows the page: the test stack pins PASSKEY_RP_NAME (so a locked
- * field, and a forged save of it, are covered) and leaves IMPORT_SOURCES and
- * DEFAULT_LOCALE unset and MAIL_FROM a bare address (so the owner's path is
- * covered for those); DEFAULT_SLICER is left unset too. Run
+ * field, and a forged save of it, are covered) and leaves IMPORT_SOURCES,
+ * DEFAULT_LOCALE, DEFAULT_THEME and DEFAULT_SLICER unset and MAIL_FROM a bare
+ * address (so the owner's path is covered for those). Run
  * it against other environments too when changing this.
  *
  * Also renames the settings table away for a moment, to check the app keeps
@@ -46,6 +47,7 @@ import {
 import { offeredLocales } from "../src/i18n/catalogue";
 import { SOURCE_LOCALE, languageName } from "../src/i18n/locales";
 import { DEFAULT_SLICER, SLICERS, SLICER_IDS, openInLabel, resolveSlicer, slicerName, type SlicerId } from "../src/lib/slicers";
+import { BUILT_IN_THEME, THEMES, THEME_CHOICES, resolveTheme } from "../src/lib/theme";
 import { ensureCredentials, signInWithPassword, usernameFor } from "./_accounts";
 
 const APP = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
@@ -167,6 +169,9 @@ const landed = (r: Response) => r.headers.get("location") ?? "";
 const changedRows = () =>
   db.auditEvent.findMany({ where: { action: "settings.changed" }, orderBy: { at: "asc" } });
 const row = () => db.instanceSettings.findUnique({ where: { id: "instance" } });
+/** The theme a page was drawn in, as the server wrote it on <html> — before any script could run. */
+const themeOf = (html: string) => /<html\b[^>]*\bdata-theme="([^"]*)"/.exec(html)?.[1] ?? null;
+const themeName = (id: string) => THEMES.find((t) => t.id === id)?.name;
 
 async function rpName(b: Browser): Promise<string | undefined> {
   const r = await b.raw(`${APP}/api/auth/passkey/generate-register-options`);
@@ -437,6 +442,61 @@ function theRule() {
   check("every slicer has a label, and only `other` goes without a name",
         SLICERS.every((s) => openInLabel(s.id) === `Open in ${s.name ?? "your slicer"}`) &&
         SLICERS.filter((s) => s.name === null).map((s) => s.id).join() === "other");
+  // The instance's default theme (#105), on the language's rule. The themes
+  // are src/lib/theme.ts's, so the checks take theirs from there.
+  const others = THEME_CHOICES.filter((c) => c !== BUILT_IN_THEME);
+  const noTheme = resolveSettings(null, {});
+  check("with nothing set, the default theme is none: the diner",
+        noTheme.defaultTheme.value === null && noTheme.defaultTheme.source === "default" &&
+          resolveTheme({ preference: null, instanceDefault: noTheme.defaultTheme.value }) === BUILT_IN_THEME);
+  for (const id of others) {
+    const saved = resolveSettings({ ...stored, defaultTheme: id }, {});
+    check(`a saved theme ("${id}") applies where the environment is silent, to whoever has not chosen`,
+          saved.defaultTheme.value === id && saved.defaultTheme.source === "db" && !lockedFields(saved).has("defaultTheme") &&
+            resolveTheme({ preference: null, instanceDefault: saved.defaultTheme.value }) === id);
+    check(`the form takes "${id}"`, SettingsInput.safeParse({ defaultTheme: id }).success);
+  }
+  check("a person's own choice beats the instance's, the diner included",
+        resolveTheme({ preference: BUILT_IN_THEME, instanceDefault: others[0] }) === BUILT_IN_THEME &&
+          resolveTheme({ preference: "auto", instanceDefault: others[0] }) === "auto");
+  check("a person's choice this build has no theme for falls through to the instance's",
+        resolveTheme({ preference: "neon", instanceDefault: others[0] }) === others[0] &&
+          resolveTheme({ preference: "neon", instanceDefault: "glass" }) === BUILT_IN_THEME);
+  const pinnedTheme = resolveSettings({ ...stored, defaultTheme: others[0] }, { DEFAULT_THEME: "auto" });
+  check("DEFAULT_THEME beats the saved one, and locks the field",
+        pinnedTheme.defaultTheme.value === "auto" && pinnedTheme.defaultTheme.source === "env" &&
+          lockedFields(pinnedTheme).has("defaultTheme"));
+  check("DEFAULT_THEME may pin the diner too",
+        resolveSettings({ ...stored, defaultTheme: others[0] }, { DEFAULT_THEME: BUILT_IN_THEME }).defaultTheme.value === BUILT_IN_THEME);
+  for (const typed of ["After-Hours", " AFTER-HOURS ", "Auto"]) {
+    const pinned = resolveSettings({ ...stored, defaultTheme: null }, { DEFAULT_THEME: typed });
+    check(`DEFAULT_THEME=${JSON.stringify(typed)} is read without regard to case`,
+          pinned.defaultTheme.value === typed.trim().toLowerCase() && pinned.defaultTheme.source === "env",
+          JSON.stringify(pinned.defaultTheme));
+  }
+  check("an empty DEFAULT_THEME is not set",
+        resolveSettings({ ...stored, defaultTheme: others[0] }, { DEFAULT_THEME: "  " }).defaultTheme.source === "db");
+  const themeWarned: string[] = [];
+  const realThemeWarn = console.warn;
+  console.warn = (...args: unknown[]) => void themeWarned.push(args.join(" "));
+  try {
+    const gone = () => resolveSettings({ ...stored, defaultTheme: "neon" }, {});
+    check("a saved theme this build does not have is ignored: the diner, not fatal",
+          gone().defaultTheme.value === null && gone().defaultTheme.source === "default");
+    check("…with one warning in the log, not one per request",
+          themeWarned.filter((w) => w.includes('default theme saved on the settings page, "neon", is ignored')).length === 1,
+          themeWarned.join(" | "));
+    const pinnedGone = () => resolveSettings({ ...stored, defaultTheme: others[0] }, { DEFAULT_THEME: "neon" });
+    check("DEFAULT_THEME naming no theme is ignored too, and still locks the field — the diner, not the saved one",
+          pinnedGone().defaultTheme.value === null && lockedFields(pinnedGone()).has("defaultTheme"));
+    check("…said once",
+          themeWarned.filter((w) => w.includes('DEFAULT_THEME="neon" is ignored')).length === 1, themeWarned.join(" | "));
+  } finally {
+    console.warn = realThemeWarn;
+  }
+  for (const forged of ["neon", "glass", "After-Hours", " auto", BUILT_IN_THEME, ""]) {
+    check(`the form refuses ${JSON.stringify(forged)} as a theme to store`, !SettingsInput.safeParse({ defaultTheme: forged }).success);
+  }
 }
 
 async function main() {
@@ -719,6 +779,90 @@ async function main() {
 
   // ------------------------------------------------------------------
   await theSlicer(owner, client, admin.id, ayla.id);
+  section("the default theme");
+  page = await settingsPage(owner);
+  const themeAudit = (await changedRows()).length;
+  const themeSelect = /<select\b[^>]*id="defaultTheme"[\s\S]*?<\/select>/.exec(page)?.[0] ?? "";
+  const themeChoices = [...themeSelect.matchAll(/<option\b([^>]*)>([^<]*)</g)].map((m) => ({
+    value: /value="([^"]*)"/.exec(m[1]!)?.[1] ?? "",
+    selected: /\sselected=""/.test(m[1]!),
+    label: unescapeHtml(m[2]!),
+  }));
+  const others = THEME_CHOICES.filter((c) => c !== BUILT_IN_THEME);
+  check("its choices are the diner, the built-in default, then every other theme and \"follow the system\"",
+        JSON.stringify(themeChoices.map((c) => c.value)) === JSON.stringify(["", ...others]) &&
+          themeChoices[0]?.label === "Diner, the built-in default" &&
+          themeChoices.every((c) => c.value === "" || c.value === "auto" || c.label === themeName(c.value)),
+        JSON.stringify(themeChoices));
+  // Signed out and with no choice of one's own: what the instance's default
+  // decides, as the server wrote it on the page — no script has run on a
+  // fetched page, so this is also what the first paint is drawn in.
+  const signedOut = async () => themeOf(await (await new Browser().go(`${APP}/signin`)).text());
+  const clientBoard = async () => themeOf(await (await client.go(`${APP}/board`)).text());
+  if (isLocked(page, "defaultTheme")) {
+    const pinned = themeChoices.find((c) => c.selected)?.value || BUILT_IN_THEME;
+    check("DEFAULT_THEME is set, so the field is locked and says by what",
+          page.includes("DEFAULT_THEME") && /<select\b[^>]*id="defaultTheme"[^>]*disabled/.test(page));
+    check(`and pages nobody chose for are drawn in what it pins ("${pinned}")`,
+          (await signedOut()) === pinned && (await clientBoard()) === pinned, `${await signedOut()} / ${await clientBoard()}`);
+    const forgedTo = others.find((id) => id !== pinned) ?? others[0]!;
+    const forged = await owner.save(page, { fields: ["defaultTheme"], defaultTheme: forgedTo });
+    check("a save that names it anyway is refused", landed(forged).includes("result=locked") && landed(forged).includes("field=defaultTheme"),
+          landed(forged));
+    check("and nothing was stored or audited, and the pages did not change",
+          (await row())?.defaultTheme == null && (await changedRows()).length === themeAudit && (await signedOut()) === pinned);
+  } else {
+    check("with nothing saved, a signed-out page and a member with no choice get the diner",
+          (await signedOut()) === BUILT_IN_THEME && (await clientBoard()) === BUILT_IN_THEME,
+          `${await signedOut()} / ${await clientBoard()}`);
+    const unknown = await owner.save(page, { defaultTheme: "neon" });
+    check("a theme the build does not have is refused, in words about themes",
+          landed(unknown).includes("result=invalid") && landed(unknown).includes("field=defaultTheme"), landed(unknown));
+    check("…not in words about names",
+          (await (await owner.go(`${APP}${landed(unknown)}`)).text()).includes("not a theme this app has"));
+    check("and nothing was stored", (await row())?.defaultTheme == null && (await changedRows()).length === themeAudit);
+
+    const night = others.find((id) => id !== "auto")!;
+    const saved = await owner.save(page, { defaultTheme: night });
+    check(`"${night}" is saved`, landed(saved).includes("result=saved") && (await row())?.defaultTheme === night, landed(saved));
+    check("the sign-in page is drawn in it on the next request — no restart", (await signedOut()) === night, `${await signedOut()}`);
+    check("and so are a member's pages, who has not chosen", (await clientBoard()) === night &&
+          themeOf(await (await client.go(`${APP}/me`)).text()) === night && themeOf(await (await client.go(`${APP}/upload`)).text()) === night);
+    const clientMe = unescapeHtml(await (await client.go(`${APP}/me`)).text());
+    check("whose picker names what the instance serves", clientMe.includes(`This instance’s default (${themeName(night)})`));
+    await db.user.update({ where: { id: ayla.id }, data: { preferredTheme: BUILT_IN_THEME } });
+    check("a member who chose the diner keeps it", (await clientBoard()) === BUILT_IN_THEME);
+    await db.user.update({ where: { id: ayla.id }, data: { preferredTheme: null } });
+    check("on the trail, before and after",
+          same(changesOf((await changedRows()).at(-1)), { defaultTheme: { from: null, to: night } }),
+          JSON.stringify((await changedRows()).at(-1)?.detail));
+    const audit = await (await owner.go(`${APP}/admin/audit?lens=settings`, { headers: { "accept-language": "en" } })).text();
+    check("and the audit page names the themes, not their ids",
+          unescapeHtml(audit).includes(`default theme: Diner, the built-in default → “${themeName(night)}”`),
+          (unescapeHtml(audit).match(/default theme:[^<]*/) ?? ["nothing"])[0]);
+    page = await settingsPage(owner);
+    check("the page opens on it", new RegExp(`<option[^>]*value="${night}"[^>]*selected`).test(page));
+    const again = await owner.save(page, {});
+    check("saving it unchanged writes nothing", landed(again).includes("result=unchanged"), landed(again));
+
+    await owner.save(await settingsPage(owner), { defaultTheme: "auto" });
+    check("\"follow the system\" is written as auto, for the stylesheet to resolve",
+          (await row())?.defaultTheme === "auto" && (await signedOut()) === "auto");
+
+    // A theme a later version dropped: not in force, and cleared — on the trail.
+    await db.instanceSettings.update({ where: { id: "instance" }, data: { defaultTheme: "neon" } });
+    check("a saved theme this build does not have is passed over: the diner", (await signedOut()) === BUILT_IN_THEME);
+    page = await settingsPage(owner);
+    const cleared = await owner.save(page, { defaultTheme: "" });
+    const last = (await changedRows()).at(-1);
+    check("clearing it clears it, and says what was cleared",
+          (await row())?.defaultTheme === null && changesOf(last)?.defaultTheme?.cleared === "neon",
+          JSON.stringify(last?.detail) + " " + landed(cleared));
+
+    await owner.save(await settingsPage(owner), { defaultTheme: night });
+    await owner.save(await settingsPage(owner), { defaultTheme: BUILT_IN_THEME });
+    check("choosing the diner stores nothing: it is the built-in default", (await row())?.defaultTheme === null);
+  }
 
   // ------------------------------------------------------------------
   section("two saves at once");
@@ -793,6 +937,10 @@ async function main() {
     check(`a ticket still renders, its button naming the instance's slicer ("${expected}")`,
           response.status === 200 && buttonOf(ticket) === expected, `status ${response.status}, ${String(buttonOf(ticket))}`);
     await db.story.delete({ where: { id: story.id } });
+    const signin = await new Browser().go(`${APP}/signin`);
+    const drawn = themeOf(await signin.text());
+    check("the sign-in page still renders, in a theme",
+          signin.status === 200 && drawn !== null && (THEME_CHOICES as readonly string[]).includes(drawn), `${signin.status} ${drawn}`);
   } finally {
     await putTableBack();
   }

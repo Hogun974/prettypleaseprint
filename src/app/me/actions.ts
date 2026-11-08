@@ -12,6 +12,7 @@ import { record } from "@/lib/audit";
 import { OIDC_PROVIDER_ID, authMethods, oidcConfig } from "@/lib/auth-methods";
 import { offeredLocales } from "@/i18n/catalogue";
 import { isSlicer } from "@/lib/slicers";
+import { isThemeChoice } from "@/lib/theme";
 
 /**
  * Your own language, from the picker on /me: a code from messages/, or empty
@@ -68,6 +69,31 @@ export async function setSlicerAction(formData: FormData): Promise<void> {
   revalidatePath("/me");
   // Back to the picker, which opens on what was just chosen.
   redirect("/me#slicer");
+}
+
+/**
+ * Your own theme, from the picker on /me (#105): a theme's id, `auto` for
+ * "follow the system", or empty for the instance's default, stored as null.
+ *
+ * The language's rules, for the language's reasons: yours only, the id from
+ * the session and never from the form; a value the picker does not offer is
+ * refused whole, nothing saved; and not on the audit trail, nor behind a
+ * fresh sign-in, because it changes how pages look to the one person who
+ * chose it and nothing about who can do what.
+ *
+ * The theme is written on <html> by the root layout, so every page changes,
+ * not only this one: the whole cache is revalidated, not just /me, or a page
+ * the browser already holds would come back in the old theme.
+ */
+export async function setThemeAction(formData: FormData): Promise<void> {
+  const user = await requireUser("/me");
+  const value = formData.get("theme");
+  if (typeof value !== "string" || (value !== "" && !isThemeChoice(value))) {
+    redirect("/me?theme=refused#theme");
+  }
+  await db.user.update({ where: { id: user.id }, data: { preferredTheme: value === "" ? null : value } });
+  revalidatePath("/", "layout");
+  redirect("/me#theme");
 }
 
 /**

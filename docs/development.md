@@ -131,6 +131,7 @@ npm run typecheck                  # tsc --noEmit
 npm run check:secrets -- --all     # credential shapes across every tracked file
 npm run check:links                # internal markdown links and heading anchors
 npm run check:messages             # messages/en.json, client groups, any translation
+npm run check:contrast             # every theme's text and keylines against WCAG AA
 for t in scripts/tests/*.test.sh; do bash "$t"; done   # the shell scripts, sandboxed
 ```
 
@@ -159,6 +160,16 @@ placeholders that differ from English, ICU quoting, a malformed file, a file
 whose name is not a language, a client component asking for a message group its
 screen does not send.
 [Translation](i18n.md#what-checkmessages-reports) says what each finding means.
+
+`check:contrast` is the same again for colour. A token nudged for one screen
+moves a pair on another below AA, in a theme nobody had open. It reads the
+palettes and the sign/counter lists out of the CSS, reads the JSX, and
+measures every pair the source writes — on one element, or inside a fill — and
+every ground an ink with no fill of its own can land on, in every theme. It
+fails a theme other than the diner below AA, a new diner pair below AA (the
+nine older ones are frozen at today's ratio and may not get worse), a fill that
+carries text without writing its own `text-*`, and a fill class the colour
+rule cannot place. [Themes](architecture.md#themes) says why each.
 
 ### The full local run
 

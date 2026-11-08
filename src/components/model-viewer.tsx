@@ -200,17 +200,16 @@ export function ModelViewer({
         // A faint edge overlay, as the handoff specifies. STL only: a 3MF
         // arrives as a group of meshes, and deriving one edge set from it
         // would mean walking the tree for a line that is 16% opaque anyway.
+        // In a sign's ink, not the counter's: the edges lie on the model,
+        // which the same lamps light in every theme, so they are drawn as
+        // they are by day rather than in a dark counter's light ink.
+        const edges = new THREE.LineBasicMaterial({
+          color: token("sign-ink"),
+          transparent: true,
+          opacity: 0.16,
+        });
         if (geometry) {
-          inner.add(
-            new THREE.LineSegments(
-              new THREE.EdgesGeometry(geometry, 28),
-              new THREE.LineBasicMaterial({
-                color: token("ink"),
-                transparent: true,
-                opacity: 0.16,
-              }),
-            ),
-          );
+          inner.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 28), edges));
         }
 
         inner.position.sub(centre);
@@ -221,10 +220,33 @@ export function ModelViewer({
         scene.add(pivot);
 
         // The build plate, in the app's ink rather than the prototype's grey.
-        const grid = new THREE.GridHelper(largest * 2.4, 18, token("ink"), token("scene-grid"));
-        (grid.material as { opacity: number; transparent: boolean }).opacity = 0.35;
-        (grid.material as { opacity: number; transparent: boolean }).transparent = true;
+        const plate = () => {
+          const grid = new THREE.GridHelper(largest * 2.4, 18, token("ink"), token("scene-grid"));
+          (grid.material as { opacity: number; transparent: boolean }).opacity = 0.35;
+          (grid.material as { opacity: number; transparent: boolean }).transparent = true;
+          return grid;
+        };
+        let grid = plate();
         scene.add(grid);
+
+        // "Follow the system" (`data-theme="auto"`) is a media query in the
+        // theme's CSS, so the page turns dark or light by itself when the
+        // system does, with the viewer open. The scene was painted from values
+        // read once, above, and is painted again from the new ones. Nothing
+        // else changes the palette under an open page: a theme chosen on /me
+        // arrives with the next page, which mounts a new viewer. A grid's
+        // colours are baked into its vertices, so the plate is rebuilt.
+        const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+        const repaint = () => {
+          scene.background = token("cream-2");
+          edges.color = token("sign-ink");
+          scene.remove(grid);
+          grid.geometry.dispose();
+          (grid.material as { dispose(): void }).dispose();
+          grid = plate();
+          scene.add(grid);
+        };
+        scheme.addEventListener("change", repaint);
 
         camera.position.set(largest * 0.9, largest * 0.95, largest * 1.6);
         camera.lookAt(0, size.y / 2, 0);
@@ -285,6 +307,7 @@ export function ModelViewer({
         cleanupInput = () => {
           previousCleanup?.();
           observer.disconnect();
+          scheme.removeEventListener("change", repaint);
         };
 
         const loop = () => {

@@ -5,6 +5,7 @@ import "./globals.css";
 
 import { SourceLink } from "@/components/source-link";
 import { sourceUrl } from "@/lib/runtime";
+import { themeForRequest } from "@/lib/viewer-preferences";
 
 /*
  * Four faces, each with a job, which is how a real diner sign works: a script
@@ -70,10 +71,14 @@ export default async function RootLayout({
   // The language src/i18n/request.ts chose for this request: the person's,
   // their browser's, the instance's, or English. `lang` follows it so a screen
   // reader picks the right voice and the browser the right hyphenation.
-  const locale = await getLocale();
+  const [locale, theme] = await Promise.all([getLocale(), themeForRequest()]);
   return (
     <html
       lang={locale}
+      // The palette (#105): the person's theme, the instance's, or the diner.
+      // Decided here, on the server, so the first paint is already in it — a
+      // theme applied by a script after load would flash the diner first.
+      data-theme={theme}
       className={`${script.variable} ${slab.variable} ${archivo.variable} ${courier.variable}`}
     >
       <body className="plate flex min-h-screen flex-col bg-cream text-ink antialiased">

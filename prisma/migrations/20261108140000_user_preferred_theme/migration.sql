@@ -1,0 +1,11 @@
+-- The theme a person chooses (#105). One nullable column and nothing else:
+-- null is "no choice", which is every existing account, and follows the
+-- instance's default — itself the diner until the owner sets one. The
+-- instance's default needs no migration: `instanceSettings.defaultTheme` was
+-- created, empty, for it by 20261106120000_instance_settings.
+--
+-- Additive on purpose: the deploy wizard rolls back to the previous image
+-- when a deploy fails its health check, and it does not undo migrations. That
+-- image's client names its columns, has never heard of this one, and reads
+-- and writes users exactly as before.
+ALTER TABLE "user" ADD COLUMN "preferredTheme" TEXT;

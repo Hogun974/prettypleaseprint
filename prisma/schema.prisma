@@ -81,6 +81,13 @@ model User {
   /// a slicer added or dropped is not a migration, and whatever reads it
   /// passes over an id the build does not have.
   preferredSlicer String?
+  /// The theme this person chose on /me (#105): a theme's id from
+  /// src/lib/theme.ts (`after-hours`), or `auto` to follow their system's
+  /// light or dark setting; null is "no choice", which follows the instance's
+  /// default. Plain text for the reason the language is: adding or dropping a
+  /// theme is not a migration, and a value this build has no theme for is
+  /// passed over (`resolveTheme`).
+  preferredTheme String?
 
   sessions Session[]
   accounts Account[]
@@ -551,9 +558,8 @@ model Benefit {
 /// `defaultLocale` is the instance's default language (#103): a file name
 /// from messages/, or NULL for English. `defaultSlicer` is the slicer the
 /// ticket's button names for anybody who has not chosen one (#102): an id from
-/// src/lib/slicers.ts, or NULL for PrusaSlicer. `defaultTheme` is held for
-/// #105, so it can read an instance default without a migration of its own;
-/// nothing writes or reads it yet.
+/// src/lib/slicers.ts, or NULL for PrusaSlicer. `defaultTheme` is its default
+/// theme (#105): a theme's id or `auto`, or NULL for the diner.
 model InstanceSettings {
   id            String   @id @default("instance")
   passkeyRpName String?

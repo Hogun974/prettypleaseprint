@@ -16,6 +16,7 @@ import { LanguagePanel } from "./language-panel";
 import { SlicerPanel } from "./slicer-panel";
 import { instanceSlicer } from "@/lib/settings";
 import { DEFAULT_SLICER } from "@/lib/slicers";
+import { ThemePanel } from "./theme-panel";
 
 import type { StoryStatus } from "@prisma/client";
 
@@ -48,9 +49,9 @@ type Card = { value: string; label: string; skin: string };
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sso?: string; language?: string; slicer?: string }>;
+  searchParams: Promise<{ sso?: string; language?: string; slicer?: string; theme?: string }>;
 }) {
-  const { sso, language, slicer } = await searchParams;
+  const { sso, language, slicer, theme } = await searchParams;
   const user = await requireUser("/me");
   const owner = await printerName();
   const isAdmin = user.role === "admin";
@@ -253,6 +254,8 @@ export default async function ProfilePage({
           instanceDefault={houseSlicer ?? DEFAULT_SLICER}
           status={slicer}
         />
+
+        <ThemePanel status={theme} />
       </main>
     </>
   );

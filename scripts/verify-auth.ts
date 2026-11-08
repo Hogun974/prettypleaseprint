@@ -1224,6 +1224,92 @@ async function main() {
   }
 
   // ------------------------------------------------------------------------
+  section("16. themes: the person's, then the instance's, then the diner — written on <html> by the server");
+  // The root layout writes the theme into the HTML the server sends. These
+  // fetches run no script, so what they read is what a browser paints first:
+  // a theme that needed a script to apply would flash the diner on every
+  // page, and would read as the diner here. Which themes there are is
+  // src/lib/theme.ts's to say, so none is named below but the built-in one.
+  const { THEMES, THEME_CHOICES, BUILT_IN_THEME } = await import("../src/lib/theme");
+  const themeOf = (html: string) => /<html\b[^>]*\bdata-theme="([^"]*)"/.exec(html)?.[1] ?? null;
+  const themePickerOf = (html: string) => formContaining(html, 'name="theme"') ?? "";
+  const MEMBER_PAGES = ["/board", "/upload", "/me", "/history", "/frr"];
+  const drawnIn = async () => {
+    const seen = await Promise.all(MEMBER_PAGES.map(async (p) => themeOf(await (await member.go(`${APP}${p}`)).text())));
+    return new Set(seen).size === 1 ? seen[0]! : seen.join(",");
+  };
+  const storedTheme = async () => (await db.user.findUniqueOrThrow({ where: { id: aylaRow.id } })).preferredTheme;
+  // What the instance serves to whoever has not chosen: the diner, unless the
+  // stack under test pins DEFAULT_THEME (verify:settings covers saving one).
+  const house = themeOf(await signinIn());
+  check("a signed-out page carries a theme on <html>, the instance's", house !== null && (THEME_CHOICES as readonly string[]).includes(house),
+        `data-theme=${house}`);
+  const unpinned = !/data-setting="defaultTheme" data-locked="true"/.test(await (await ownerIn.go(`${APP}/admin/settings`)).text());
+  if (unpinned) check("which, with nothing saved and DEFAULT_THEME unset, is the diner", house === BUILT_IN_THEME, `${house}`);
+
+  await db.user.update({ where: { id: aylaRow.id }, data: { preferredTheme: null } });
+  check("a member with no choice is drawn in it on every page", (await drawnIn()) === house, await drawnIn());
+  const boardHtml = await (await member.go(`${APP}/board`)).text();
+  const attrAt = boardHtml.search(/<html\b[^>]*\bdata-theme=/);
+  const firstStyle = boardHtml.search(/<link\b[^>]*rel="stylesheet"|<style\b|<script\b/);
+  check("and the attribute is on <html> itself, ahead of every stylesheet and script — the first paint is in it",
+        attrAt >= 0 && firstStyle > attrAt, `attribute at ${attrAt}, first stylesheet or script at ${firstStyle}`);
+
+  // The stylesheet the pages link carries every theme, and `auto` as the
+  // system's media query: no script decides it, before the paint or after.
+  const cssHrefs = [...boardHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
+  const css = (await Promise.all(cssHrefs.map(async (h) => (await fetch(new URL(h, APP))).text()))).join("\n");
+  for (const t of THEMES.filter((x) => x.id !== BUILT_IN_THEME)) {
+    check(`the stylesheet has a palette for "${t.id}", and the media query that serves it to "auto" in dark mode`,
+          new RegExp(`data-theme="?${t.id}"?`).test(css) && /data-theme="?auto"?/.test(css) && /prefers-color-scheme:\s*dark/.test(css),
+          `${cssHrefs.length} stylesheet(s), ${css.length} bytes`);
+  }
+
+  const themePicker = themePickerOf(await mePage());
+  const themeOptions = [...themePicker.matchAll(/<option\b([^>]*)>([^<]*)<\/option>/g)].map((m) => ({
+    value: /value="([^"]*)"/.exec(m[1]!)?.[1],
+    selected: /\sselected=""/.test(m[1]!),
+    label: unescapeHtml(m[2]!),
+  }));
+  const houseName = THEMES.find((t) => t.id === house)?.name ?? words("en", "themes.auto");
+  check("/me offers the instance's default, by name, and then every theme and \"follow the system\"",
+        JSON.stringify(themeOptions.map((o) => o.value)) === JSON.stringify(["", ...THEME_CHOICES]) &&
+          themeOptions[0]?.label === `This instance’s default (${houseName})` &&
+          THEMES.every((t) => themeOptions.some((o) => o.value === t.id && o.label === t.name)),
+        JSON.stringify(themeOptions));
+  check("with no choice made, the instance's default is the one selected", themeOptions[0]?.selected === true);
+
+  for (const choice of THEME_CHOICES) {
+    const saved = await member.submit(`${APP}/me`, themePickerOf(await mePage()), { theme: choice });
+    check(`"${choice}": choosing it on /me is saved`, saved.status >= 300 && saved.status < 400 && (await storedTheme()) === choice,
+          `status ${saved.status} ${saved.headers.get("location")}, stored ${await storedTheme()}`);
+    check(`"${choice}": and every page of hers is drawn in it — ${MEMBER_PAGES.join(" ")}`, (await drawnIn()) === choice, await drawnIn());
+    check(`"${choice}": the picker opens on it`,
+          new RegExp(`<option[^>]*value="${choice}"[^>]*selected`).test(themePickerOf(await mePage())));
+  }
+  check("a signed-out page is not drawn in her choice", themeOf(await signinIn()) === house);
+  check("nor is the owner's", themeOf(await queue()) === house, `${themeOf(await queue())}`);
+  const unchosen = await member.submit(`${APP}/me`, themePickerOf(await mePage()), { theme: "" });
+  check("the instance's default stores no choice, and her pages follow it again",
+        unchosen.status >= 300 && unchosen.status < 400 && (await storedTheme()) === null && (await drawnIn()) === house);
+
+  for (const forged of ["neon", "glass", "After-Hours", " auto", "__proto__"]) {
+    const refusedSave = await member.submit(`${APP}/me`, themePickerOf(await mePage()), { theme: forged });
+    check(`a posted theme "${forged}", which the page never offered, is refused and nothing is saved`,
+          (refusedSave.headers.get("location") ?? "").includes("theme=refused") && (await storedTheme()) === null,
+          `${refusedSave.status} ${refusedSave.headers.get("location")}`);
+  }
+  check("and the page says so",
+        visibleText(await (await member.go(`${APP}/me?theme=refused`)).text()).includes(words("en", "me.theme.refused")));
+
+  // A theme saved and since removed — here, one there never was.
+  await db.user.update({ where: { id: aylaRow.id }, data: { preferredTheme: "neon" } });
+  check("a stored theme this build does not have is passed over for the instance's",
+        (await drawnIn()) === house && /<option[^>]*value=""[^>]*selected/.test(themePickerOf(await mePage())), await drawnIn());
+  await db.user.update({ where: { id: aylaRow.id }, data: { preferredTheme: null } });
+  check("the printer owner has the same picker", themePickerOf(await (await ownerIn.go(`${APP}/me`)).text()) !== "");
+
+  // ------------------------------------------------------------------------
   console.info(
     "\n" + (failures.length === 0
       ? "ALL CHECKS PASSED"

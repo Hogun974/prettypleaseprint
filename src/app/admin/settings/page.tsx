@@ -10,6 +10,7 @@ import { IMPORT_SOURCES, SOURCE_LABEL } from "@/lib/import-source";
 import { sourceUrl } from "@/lib/runtime";
 import { SETTING_KEYS, effectiveSettings, lockedFields, parseMailFrom, type SettingKey } from "@/lib/settings";
 import { DEFAULT_SLICER, SLICERS } from "@/lib/slicers";
+import { BUILT_IN_THEME, THEME_CHOICES, THEME_KEY } from "@/lib/theme";
 import { AppHeader } from "@/components/app-header";
 import { Button, Input, Kicker, Label, Notice } from "@/components/ui";
 import { Toast } from "@/components/toast";
@@ -40,7 +41,7 @@ export default async function SettingsPage({
 }) {
   const user = await requireAdmin();
   const { result, field } = await searchParams;
-  const t = await getTranslations("adminSettings");
+  const [t, themes] = await Promise.all([getTranslations("adminSettings"), getTranslations("themes")]);
 
   const settings = await effectiveSettings();
   const locked = lockedFields(settings);
@@ -54,6 +55,8 @@ export default async function SettingsPage({
       ? t("result.invalidLocale")
       : outcome === "invalid" && fieldName === "defaultSlicer"
       ? t("result.invalidSlicer")
+      : outcome === "invalid" && fieldName === "defaultTheme"
+      ? t("result.invalidTheme")
       : outcome === "locked" || outcome === "invalid"
       ? t(`result.${outcome}`, { field: fieldName ? t(`fields.${fieldName}.label`) : t("result.aField") })
       : outcome === "unknown"
@@ -192,6 +195,29 @@ export default async function SettingsPage({
               </select>
               <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{t("fields.defaultSlicer.help")}</p>
               {origin("defaultSlicer")}
+            </div>
+
+            {/* The instance's default theme (#105), on the language's
+                pattern: the diner is the empty option, the built-in default,
+                and is not stored; the others by the names /me shows. */}
+            <div className="mb-[22px]" data-setting="defaultTheme" data-locked={locked.has("defaultTheme")}>
+              <Label htmlFor="defaultTheme">{t("fields.defaultTheme.label")}</Label>
+              <select
+                id="defaultTheme"
+                name={locked.has("defaultTheme") ? undefined : "defaultTheme"}
+                defaultValue={settings.defaultTheme.value === BUILT_IN_THEME ? "" : (settings.defaultTheme.value ?? "")}
+                disabled={locked.has("defaultTheme")}
+                className="w-full cursor-pointer rounded-card border-[3px] border-ink bg-cream-2 px-[12px] py-[10px] text-[15px] text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">{t("fields.defaultTheme.builtIn")}</option>
+                {THEME_CHOICES.filter((id) => id !== BUILT_IN_THEME).map((id) => (
+                  <option key={id} value={id}>
+                    {themes(THEME_KEY[id])}
+                  </option>
+                ))}
+              </select>
+              <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{t("fields.defaultTheme.help")}</p>
+              {origin("defaultTheme")}
             </div>
 
             <fieldset

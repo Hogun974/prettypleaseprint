@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
 import { languageName } from "@/i18n/locales";
 import { isSlicer, slicerName } from "@/lib/slicers";
+import { THEME_KEY, isThemeChoice } from "@/lib/theme";
 import { relativeTime } from "@/lib/catalog";
 import { AppHeader } from "@/components/app-header";
 import { AuditDashboard } from "@/components/audit-dashboard";
@@ -86,7 +87,7 @@ export default async function AuditPage({
 
   const where: Prisma.AuditEventWhereInput = actions ? { action: { in: actions } } : {};
 
-  const [events, refusalsToday, refusalPanel, stagePanel, mixPanel, tSettings] = await Promise.all([
+  const [events, refusalsToday, refusalPanel, stagePanel, mixPanel, tSettings, tThemes] = await Promise.all([
     db.auditEvent.findMany({ where, orderBy: { at: "desc" }, take: 200 }),
     db.auditEvent.count({
       where: {
@@ -98,7 +99,17 @@ export default async function AuditPage({
     stages(),
     mix(),
     getTranslations("auditSettings"),
+    getTranslations("themes"),
   ]);
+  // A theme by the name /me and the settings page give it; nothing stored is
+  // the diner, the built-in default. A value this build has no theme for (a
+  // row from a later version) is shown as it was written.
+  const themeName = (value: unknown): string =>
+    value === null || value === undefined
+      ? tSettings("builtInTheme")
+      : isThemeChoice(value)
+        ? `“${tThemes(THEME_KEY[value])}”`
+        : `“${String(value)}”`;
 
   return (
     <>
@@ -183,7 +194,7 @@ export default async function AuditPage({
                   <td className="px-[17.6px] py-[11px] align-top text-[13.5px]">
                     <span className="font-mono text-[12.5px]">{e.subject ?? "—"}</span>
                     {e.detail != null && (
-                      <Detail detail={e.detail as Record<string, unknown>} t={tSettings} />
+                      <Detail detail={e.detail as Record<string, unknown>} t={tSettings} themeName={themeName} />
                     )}
                   </td>
                   <td className="px-[17.6px] py-[11px] align-top font-mono text-[12px] text-ink-3">
@@ -205,7 +216,15 @@ export default async function AuditPage({
 }
 
 /** The few fields worth showing inline; the rest stay in the database. */
-function Detail({ detail, t }: { detail: Record<string, unknown>; t: SettingsTranslator }) {
+function Detail({
+  detail,
+  t,
+  themeName,
+}: {
+  detail: Record<string, unknown>;
+  t: SettingsTranslator;
+  themeName: (value: unknown) => string;
+}) {
   const interesting = ["reason", "title", "filename", "format", "dims", "role"];
   const shown = interesting
     .filter((k) => detail[k] != null)
@@ -216,7 +235,7 @@ function Detail({ detail, t }: { detail: Record<string, unknown>; t: SettingsTra
   return (
     <span className="mt-[3px] block text-[12.5px] text-ink-3">
       {shown.join(" · ")}
-      {hasChanges && <SettingsChanges changes={changes as Record<string, unknown>} t={t} />}
+      {hasChanges && <SettingsChanges changes={changes as Record<string, unknown>} t={t} themeName={themeName} />}
     </span>
   );
 }
@@ -228,7 +247,15 @@ type SettingsTranslator = Awaited<ReturnType<typeof getTranslations<"auditSettin
  * before, and after. The whole point of the row (#104) is that the owner can
  * see what was switched, so the values are shown, not just the field names.
  */
-function SettingsChanges({ changes, t }: { changes: Record<string, unknown>; t: SettingsTranslator }) {
+function SettingsChanges({
+  changes,
+  t,
+  themeName,
+}: {
+  changes: Record<string, unknown>;
+  t: SettingsTranslator;
+  themeName: (value: unknown) => string;
+}) {
   // A language by its own name, as the settings page and /me show it; nothing
   // stored is English, the built-in default.
   const language = (value: unknown): string =>
@@ -257,14 +284,15 @@ function SettingsChanges({ changes, t }: { changes: Record<string, unknown>; t: 
     field === "mailFromName" ||
     field === "importSources" ||
     field === "defaultLocale" ||
-    field === "defaultSlicer"
+    field === "defaultSlicer" ||
+    field === "defaultTheme"
       ? t(`fields.${field}`)
       : field;
   return (
     <span className="block" data-audit-changes>
       {Object.entries(changes).map(([field, raw]) => {
         const change = (raw ?? {}) as { from?: unknown; to?: unknown; cleared?: unknown };
-        const value = field === "defaultLocale" ? language : field === "defaultSlicer" ? slicer : show;
+        const value = field === "defaultLocale" ? language : field === "defaultSlicer" ? slicer : field === "defaultTheme" ? themeName : show;
         return (
           <span key={field} className="block">
             {t("change", { field: label(field), from: value(change.from), to: value(change.to) })}

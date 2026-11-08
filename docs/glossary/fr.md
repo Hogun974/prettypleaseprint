@@ -48,6 +48,8 @@ waiter would say, where one exists.
 | just now | **à l’instant** | |
 | Subject (of an email) | **Objet** | |
 | test message | **message d’essai** | |
+| Diner / Diner after hours (the themes) | **Le diner, de jour / Le diner, de nuit** | *Diner* without a circumflex: the American restaurant. *Dîner* is the meal. |
+| Follow the system (theme) | **Suivre le système** | Beside *Suivre mon navigateur* for the language. |
 
 ## Voice and typography
 

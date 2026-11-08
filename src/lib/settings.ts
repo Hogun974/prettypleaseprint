@@ -5,6 +5,7 @@ import { SOURCE_LOCALE, type Locale } from "@/i18n/locales";
 import { db } from "@/lib/db";
 import { IMPORT_SOURCES, enabledSources, type ImportSource } from "@/lib/import-source";
 import { DEFAULT_SLICER, SLICER_IDS, isSlicer, type SlicerId } from "@/lib/slicers";
+import { BUILT_IN_THEME, THEME_CHOICES, isThemeChoice, type ThemeChoice } from "@/lib/theme";
 
 /**
  * The instance's settings: what the owner can change on /admin/settings, and
@@ -49,6 +50,16 @@ import { DEFAULT_SLICER, SLICER_IDS, isSlicer, type SlicerId } from "@/lib/slice
  *                    PPP_SLICER_PROFILE is case-sensitive, and `Orca` is not
  *                    quietly read as `orca` here when the helper would refuse
  *                    it there.
+ *   DEFAULT_THEME    the same rule as DEFAULT_LOCALE, for the same reason —
+ *                    and, as that one is canonicalised, read without regard
+ *                    to case —
+ *                    every field on this page can be pinned from outside, so
+ *                    an operator who keeps instances alike keeps doing it in
+ *                    one file. Set to a theme this build does not have, it is
+ *                    ignored with one line in the log and still locks the
+ *                    field: the diner applies, not a row the page would show
+ *                    as overridden. There was no variable before this one, so
+ *                    no `.env` changes meaning by it.
  *
  * Read per call, from the database, with no cache in between: a save applies
  * on the very next request without a restart, and there is no second copy to
@@ -127,6 +138,14 @@ const KnownSlicer = z
   .string()
   .trim()
   .refine((id): id is SlicerId => id !== DEFAULT_SLICER && isSlicer(id), { message: "not a slicer the helper has a profile for" });
+/**
+ * A theme the build has (src/lib/theme.ts), or `auto`. The diner is not
+ * stored, for the reason English is not: it is what an unset field means
+ * already, and a stored copy of it would outlive a change of built-in default.
+ */
+const StoredTheme = z
+  .string()
+  .refine((id) => id !== BUILT_IN_THEME && isThemeChoice(id), { message: "not a theme this build has" });
 
 /** What the owner may save. A field left out is left as it is. */
 export const SettingsInput = z
@@ -136,6 +155,7 @@ export const SettingsInput = z
     mailFromName: DisplayName.nullable(),
     defaultLocale: OfferedLocale.nullable(),
     defaultSlicer: KnownSlicer.nullable(),
+    defaultTheme: StoredTheme.nullable(),
   })
   .partial()
   .strict();
@@ -148,6 +168,7 @@ export const SETTING_KEYS: readonly SettingKey[] = [
   "mailFromName",
   "defaultLocale",
   "defaultSlicer",
+  "defaultTheme",
 ];
 
 export type Source = "env" | "db" | "default";
@@ -172,6 +193,12 @@ export type EffectiveSettings = {
    * the built-in default.
    */
   defaultSlicer: Effective<SlicerId | null>;
+  /**
+   * The theme for whoever has not chosen one on /me, and for pages nobody is
+   * signed in to (src/lib/viewer-preferences.ts). `null`: the diner, the
+   * built-in default.
+   */
+  defaultTheme: Effective<ThemeChoice | null>;
 };
 
 export type MailSender =
@@ -188,15 +215,21 @@ export type SettingsRow = {
   /** Optional so a row from before the field was read (or a test's) still types. */
   defaultLocale?: string | null;
   defaultSlicer?: string | null;
+  /** Optional for the same reason. */
+  defaultTheme?: string | null;
 } | null;
 
 type Env = Record<string, string | undefined>;
 
-const warnedSlicer = new Set<string>();
-/** Once per process, as for the language: this is read on every ticket. */
-function warnSlicerOnce(message: string) {
-  if (warnedSlicer.has(message)) return;
-  warnedSlicer.add(message);
+/**
+ * A line in the log once per message, not once per request — the default
+ * theme is read on every page. The language's own warnings go through the
+ * catalogue's `warnOnce`, which says `[i18n]`; a theme is not a language.
+ */
+const warned = new Set<string>();
+function warnSettingOnce(message: string) {
+  if (warned.has(message)) return;
+  warned.add(message);
   console.warn(`[settings] ${message}`);
 }
 
@@ -346,7 +379,7 @@ export function resolveSettings(
   let defaultSlicer: Effective<SlicerId | null>;
   if (slicerEnv) {
     if (!isSlicer(slicerEnv)) {
-      warnSlicerOnce(
+      warnSettingOnce(
         `DEFAULT_SLICER="${slicerEnv}" is ignored: it is not a slicer this build knows, so the button names ` +
           `PrusaSlicer. Known: ${SLICER_IDS.join(", ")}.`,
       );
@@ -355,7 +388,7 @@ export function resolveSettings(
   } else {
     const saved = row?.defaultSlicer ?? null;
     if (saved !== null && !isSlicer(saved)) {
-      warnSlicerOnce(
+      warnSettingOnce(
         `the default slicer saved on the settings page, "${saved}", is ignored: it is not a slicer this build ` +
           `knows. Known: ${SLICER_IDS.join(", ")}.`,
       );
@@ -365,7 +398,32 @@ export function resolveSettings(
       : { value: null, source: "default", envVar: "DEFAULT_SLICER" };
   }
 
-  return { passkeyRpName, importSources, mailFromName, mailFrom, defaultLocale, defaultSlicer };
+  // --- the instance's default theme (#105). As for the language: every value
+  // names a theme this build has or is passed over, with one warning, so a
+  // theme a later version dropped cannot blank a page or stop the app.
+  // Read without regard to case, as DEFAULT_LOCALE is canonicalised: a
+  // variable someone typed as "After-Hours" means what it says. Theme ids are
+  // lower case, so lowering it is the whole of the canonical form.
+  const themeRaw = env.DEFAULT_THEME?.trim();
+  const themeEnv = themeRaw?.toLowerCase();
+  const themes = THEME_CHOICES.join(", ");
+  let defaultTheme: Effective<ThemeChoice | null>;
+  if (themeEnv) {
+    const known = isThemeChoice(themeEnv);
+    if (!known) warnSettingOnce(`DEFAULT_THEME="${themeRaw}" is ignored: this build has no such theme. It has ${themes}.`);
+    defaultTheme = { value: known ? (themeEnv as ThemeChoice) : null, source: "env", envVar: "DEFAULT_THEME" };
+  } else {
+    const saved = row?.defaultTheme ?? null;
+    const known = saved !== null && isThemeChoice(saved);
+    if (saved !== null && !known) {
+      warnSettingOnce(`the default theme saved on the settings page, "${saved}", is ignored: this build has no such theme. It has ${themes}.`);
+    }
+    defaultTheme = known
+      ? { value: saved as ThemeChoice, source: "db", envVar: "DEFAULT_THEME" }
+      : { value: null, source: "default", envVar: "DEFAULT_THEME" };
+  }
+
+  return { passkeyRpName, importSources, mailFromName, mailFrom, defaultLocale, defaultSlicer, defaultTheme };
 }
 
 /** Prisma's "the table does not exist" and "the column does not exist". */
@@ -387,7 +445,7 @@ export async function effectiveSettings(): Promise<EffectiveSettings> {
   try {
     row = await db.instanceSettings.findUnique({
       where: { id: SETTINGS_ID },
-      select: { passkeyRpName: true, importSources: true, mailFromName: true, defaultLocale: true, defaultSlicer: true },
+      select: { passkeyRpName: true, importSources: true, mailFromName: true, defaultLocale: true, defaultSlicer: true, defaultTheme: true },
     });
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;

@@ -10,10 +10,39 @@ Notable changes. Every entry names a released version; deployments pin
 - **Database migrations run by themselves**, in the `migrate` container.
   Each adds nullable columns and fills in nothing:
 
-  - `20261108120000_notification_message` adds two nullable columns to `notification`
+  - `20261108120000_notification_message` adds two to `notification`
   - `20261108130000_user_preferred_slicer` adds one to `user`
+  - `20261108140000_user_preferred_theme` adds one to `user`
 
 ### Changed
+
+- **Diner after hours, a dark theme** (#105). The same diner at night: a dark
+  walnut counter, the neon still lit, the header's band still the darkest
+  thing on the page. Each person picks on their profile — the instance's
+  default, *Diner*, *Diner after hours*, or *Follow the system*, which is the
+  diner while their device is set to light and after hours while it is set
+  to dark — and the owner sets the default for everybody else, and for the
+  sign-in page, under **Settings** (saved like the page's other settings: a
+  fresh sign-in, a `settings.changed` row). `DEFAULT_THEME` pins it from the
+  environment and locks the field. **Nothing changes until somebody
+  chooses**: the diner is the default, and draws exactly as before, to the
+  pixel.
+
+  The theme is decided on the server and written on `<html data-theme>`, so a
+  page is drawn in it from its first paint, with no flash of the diner and no
+  script; *Follow the system* is a media query, so an open page follows the
+  system as it changes, the 3D viewer included. A theme is one CSS file of
+  token values in `src/app/themes/` and no component knows which one it is
+  in: each fill says which ink `text-ink` means on it — a bright sign keeps
+  its dark ink on a dark counter — so the diner's colour rule holds at night
+  without a component being touched, as long as an element that carries text
+  on a fill writes its own `text-*`, as every one does. `npm run
+  check:contrast`, now in CI, reads the JSX and measures every pair of colours
+  the app writes text or a keyline on, in every theme. It fails a theme below
+  WCAG AA (after hours clears it on all 124, the lowest at 4.53:1), a fill that
+  carries text without its own `text-*`, and a new pair below AA in the
+  diner, whose nine older ones are frozen as they are. How it works, and how
+  to add a theme, is in [Themes](docs/architecture.md#themes).
 
 - **The slicer button names your slicer** (#102). Each person picks theirs on
   their profile — PrusaSlicer, OrcaSlicer, ElegooSlicer, Bambu Studio or
