@@ -4,6 +4,7 @@
  *
  *   npm run shots            # writes to ./shots (gitignored)
  *   SHOT_DIR=/tmp/x npm run shots
+ *   SHOT_SLICER=orca npm run shots   # the demo client's slicer (src/lib/slicers.ts)
  *
  * Seeds a handful of tickets first, because an empty rail says nothing about
  * whether the rail works.
@@ -15,9 +16,22 @@ import { existsSync, mkdirSync } from "node:fs";
 import puppeteer, { type Page } from "puppeteer-core";
 import { db } from "../src/lib/db";
 import { TEST_PASSWORD, ensureCredentials, usernameFor } from "./_accounts";
+import { SLICER_IDS, isSlicer } from "../src/lib/slicers";
 
 const APP = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 const OUT = process.env.SHOT_DIR ?? "shots";
+
+/**
+ * The slicer the demo client chose on /me (#102), so their ticket shows the
+ * button named for it; unset, they have not chosen, and every button says
+ * what it said before there was a choice. Their own choice rather than the
+ * instance's, so the owner's pages in the same run still show the default
+ * beside it. Set on an account this script recreates every run anyway.
+ */
+const SLICER = process.env.SHOT_SLICER;
+if (SLICER !== undefined && !isSlicer(SLICER)) {
+  throw new Error(`SHOT_SLICER=${SLICER} is not a slicer. Known: ${SLICER_IDS.join(", ")}.`);
+}
 
 const CHROME =
   process.env.CHROME_PATH ??
@@ -105,6 +119,7 @@ async function main() {
     data: {
       email: "ayla@office.example", name: "Ayla Berg", initials: "AY",
       role: "client", emailVerified: true, invitedById: admin.id,
+      preferredSlicer: SLICER ?? null,
     },
   });
 

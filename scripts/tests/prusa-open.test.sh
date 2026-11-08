@@ -300,6 +300,29 @@ if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse --git-dir >/d
   done
 fi
 
+t "the helper's profiles are exactly the slicers the app's button can name"
+# src/lib/slicers.ts says the two lists move together, so that the button never
+# names a slicer this script has no profile for. This is what holds it: every
+# branch of the `case "$profile"` above, with its SLICER_NAME, against every
+# entry of SLICERS with a name. `other` is the one entry with none — the
+# button's "your slicer", deliberately not a profile — and the only one left
+# out. Read from the source rather than run, so it needs neither the app nor
+# node.
+SLICERS_TS="$REPO_ROOT/src/lib/slicers.ts"
+# One `id=name` per line, sorted; joined with " | " only to be printed.
+helper_pairs="$(sed -n '/^case "\$profile" in/,/^esac/p' "$HELPER" |
+  sed -nE 's/^[[:space:]]*([a-z0-9_-]+)\)[[:space:]]*SLICER_NAME="([^"]*)".*/\1=\2/p' | sort)"
+app_pairs="$(sed -nE 's/^[[:space:]]*\{ id: "([^"]+)", name: "([^"]*)" \},?.*$/\1=\2/p' "$SLICERS_TS" | sort)"
+app_unnamed="$(sed -nE 's/^[[:space:]]*\{ id: "([^"]+)", name: null \},?.*$/\1/p' "$SLICERS_TS")"
+# Every entry, however it is written, so one the two patterns above cannot
+# read is a failure rather than a slicer quietly left out of the comparison.
+app_entries="$(grep -cE '^[[:space:]]*\{ id: "' "$SLICERS_TS")"
+[ -n "$helper_pairs" ] || no "no profile found in the helper's case \"\$profile\""
+[ -n "$app_pairs" ] || no "no named slicer found in $SLICERS_TS"
+eq "profiles (helper vs src/lib/slicers.ts)" "$(paste -sd'|' <<<"$helper_pairs")" "$(paste -sd'|' <<<"$app_pairs")"
+eq "the slicers with no name" "$(paste -sd'|' <<<"$app_unnamed")" "other"
+eq "entries in SLICERS, every one read" "$app_entries" "$(( $(grep -c . <<<"$app_pairs") + 1 ))"
+
 t "across every case: no stub was asked for something it did not expect"
 [ -s "$BASE/all-logs" ] || no "no stub log was collected"
 eq "unexpected stub calls" "$(grep -c 'UNEXPECTED' "$BASE/all-logs")" "0"

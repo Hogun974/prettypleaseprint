@@ -28,6 +28,8 @@ waiter would say, where one exists.
 | Out the door (Mail kicker) | **À emporter** | Takeaway: what leaves the diner by the door. |
 | whoever owns the printer | **la personne qui s’occupe de l’imprimante** | Neutral, no agreement; *le propriétaire* sounds like a landlord. |
 | Printer owner / Invited member (role labels) | **Propriétaire de l’imprimante / Membre invité** | Labels, so plain. |
+| the helper (`prusa-open.sh`, the one-time install behind the slicer button) | **l’utilitaire** | Not *l’assistant*, which today reads as an AI assistant. *L’utilitaire installé sur votre machine*: a small program, which is what it is. |
+| slicer | **trancheur** | The word French 3D-printing guides use for the program. Product names stay as they are (*PrusaSlicer*, *OrcaSlicer*). The ticket’s *Open in …* button is still English with the rest of the ticket screen, so French copy quotes it as it reads: « Open in … ». |
 | passkey | **clé d’accès** | The term Apple, Google and Microsoft use in French. |
 | single sign-on | **l’authentification unique** | Its default name carries the article: it is dropped into “Se connecter avec {name}”. |
 | sign-on provider | **fournisseur d’identité** | |

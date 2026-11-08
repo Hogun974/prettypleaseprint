@@ -16,13 +16,15 @@ import "./_env";
  * audit trail (and what the audit page then shows), that two saves at once
  * leave an unbroken trail, and that a save is in force on the very next
  * request — the passkey prompt's name, the sender of a real message (read
- * back from Mailpit), and whether importing is offered.
+ * back from Mailpit), and whether importing is offered — and, for the
+ * default slicer (#102), what the "Open in …" button on a ticket says, with
+ * each person's own choice on /me laid over it.
  *
  * Which field is locked is the running app's environment's to say, and the
  * suite follows the page: the test stack pins PASSKEY_RP_NAME (so a locked
  * field, and a forged save of it, are covered) and leaves IMPORT_SOURCES and
  * DEFAULT_LOCALE unset and MAIL_FROM a bare address (so the owner's path is
- * covered for those). Run
+ * covered for those); DEFAULT_SLICER is left unset too. Run
  * it against other environments too when changing this.
  *
  * Also renames the settings table away for a moment, to check the app keeps
@@ -43,6 +45,7 @@ import {
 } from "../src/lib/settings";
 import { offeredLocales } from "../src/i18n/catalogue";
 import { SOURCE_LOCALE, languageName } from "../src/i18n/locales";
+import { DEFAULT_SLICER, SLICERS, SLICER_IDS, openInLabel, resolveSlicer, slicerName, type SlicerId } from "../src/lib/slicers";
 import { ensureCredentials, signInWithPassword, usernameFor } from "./_accounts";
 
 const APP = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
@@ -126,6 +129,17 @@ class Browser {
       for (const item of Array.isArray(v) ? v : [v]) body.append(k, item);
     }
     return this.raw(`${APP}/admin/settings`, { method: "POST", body });
+  }
+  /** Replay any other form on a page — its hidden inputs, with `values` laid over them. */
+  async submit(url: string, form: string, values: Record<string, string>) {
+    const body = new FormData();
+    for (const tag of form.match(/<input\b[^>]*>/g) ?? []) {
+      if (!tag.includes('type="hidden"')) continue;
+      const n = /name="([^"]*)"/.exec(tag)?.[1];
+      if (n) body.append(unescapeHtml(n), unescapeHtml(/value="([^"]*)"/.exec(tag)?.[1] ?? ""));
+    }
+    for (const [k, v] of Object.entries(values)) body.set(k, v);
+    return this.raw(url, { method: "POST", body });
   }
 }
 
@@ -366,6 +380,63 @@ function theRule() {
   for (const forged of ["qaa", "../en", "EN", SOURCE_LOCALE, ""]) {
     check(`the form refuses ${JSON.stringify(forged)} as a language to store`, !SettingsInput.safeParse({ defaultLocale: forged }).success);
   }
+
+  // The slicer the ticket's button names (#102): the same three sources, and
+  // a value the list does not have is passed over rather than shown.
+  const noSlicer = resolveSettings(null, {});
+  check("with nothing set, the default slicer is none: PrusaSlicer",
+        noSlicer.defaultSlicer.value === null && noSlicer.defaultSlicer.source === "default");
+  const savedSlicer = resolveSettings({ ...stored, defaultSlicer: "orca" }, {});
+  check("a saved slicer applies where the environment is silent",
+        savedSlicer.defaultSlicer.value === "orca" && savedSlicer.defaultSlicer.source === "db" && !lockedFields(savedSlicer).has("defaultSlicer"));
+  const pinnedSlicer = resolveSettings({ ...stored, defaultSlicer: "orca" }, { DEFAULT_SLICER: "bambu" });
+  check("DEFAULT_SLICER beats the saved one, and locks the field",
+        pinnedSlicer.defaultSlicer.value === "bambu" && pinnedSlicer.defaultSlicer.source === "env" &&
+        lockedFields(pinnedSlicer).has("defaultSlicer"), JSON.stringify(pinnedSlicer.defaultSlicer));
+  check("an empty DEFAULT_SLICER is not set, as an empty DEFAULT_LOCALE is not",
+        resolveSettings({ ...stored, defaultSlicer: "orca" }, { DEFAULT_SLICER: " " }).defaultSlicer.source === "db");
+  const slicerWarned: string[] = [];
+  console.warn = (...args: unknown[]) => void slicerWarned.push(args.join(" "));
+  try {
+    const goneSlicer = () => resolveSettings({ ...stored, defaultSlicer: "superslicer" }, {});
+    check("a saved slicer this build does not know is ignored: PrusaSlicer, not fatal",
+          goneSlicer().defaultSlicer.value === null && goneSlicer().defaultSlicer.source === "default");
+    check("…with one warning in the log, not one per request",
+          slicerWarned.filter((w) => w.includes('saved on the settings page, "superslicer", is ignored')).length === 1,
+          slicerWarned.join(" | "));
+    for (const odd of ["Orca", "superslicer"]) {
+      const pinnedOdd = resolveSettings({ ...stored, defaultSlicer: "orca" }, { DEFAULT_SLICER: odd });
+      check(`DEFAULT_SLICER="${odd}" is ignored and still locks the field — PrusaSlicer, not the saved one`,
+            pinnedOdd.defaultSlicer.value === null && pinnedOdd.defaultSlicer.source === "env" && lockedFields(pinnedOdd).has("defaultSlicer") &&
+            slicerWarned.some((w) => w.includes(`DEFAULT_SLICER="${odd}" is ignored`)), JSON.stringify(pinnedOdd.defaultSlicer));
+    }
+  } finally {
+    console.warn = realWarn;
+  }
+  for (const id of SLICER_IDS.filter((s) => s !== DEFAULT_SLICER)) {
+    check(`the form takes "${id}"`, SettingsInput.safeParse({ defaultSlicer: id }).success);
+  }
+  for (const forged of [DEFAULT_SLICER, "Orca", "superslicer", "__proto__", ""]) {
+    check(`the form refuses ${JSON.stringify(forged)} as a slicer to store`, !SettingsInput.safeParse({ defaultSlicer: forged }).success);
+  }
+  const spaced = SettingsInput.safeParse({ defaultSlicer: " orca " });
+  check("…and trims \" orca \" to orca, as the form trims every field", spaced.success && spaced.data.defaultSlicer === "orca",
+        JSON.stringify(spaced));
+  const spacedEnv = resolveSettings(null, { DEFAULT_SLICER: " orca " }).defaultSlicer;
+  check("DEFAULT_SLICER=\" orca \" is orca, trimmed as DEFAULT_LOCALE is", spacedEnv.value === "orca" && spacedEnv.source === "env",
+        JSON.stringify(spacedEnv));
+
+  // Which slicer a person's button names: theirs, the instance's, PrusaSlicer.
+  check("a person's own slicer beats the instance's", resolveSlicer({ preference: "cura", instanceDefault: "orca" }) === "cura");
+  check("no choice follows the instance", resolveSlicer({ preference: null, instanceDefault: "orca" }) === "orca");
+  check("and with neither, PrusaSlicer", resolveSlicer({ preference: null, instanceDefault: null }) === "prusa");
+  for (const odd of ["superslicer", "Orca", "", 42]) {
+    check(`a stored choice of ${JSON.stringify(odd)} is passed over for the instance's`,
+          resolveSlicer({ preference: odd, instanceDefault: "elegoo" }) === "elegoo");
+  }
+  check("every slicer has a label, and only `other` goes without a name",
+        SLICERS.every((s) => openInLabel(s.id) === `Open in ${s.name ?? "your slicer"}`) &&
+        SLICERS.filter((s) => s.name === null).map((s) => s.id).join() === "other");
 }
 
 async function main() {
@@ -647,6 +718,9 @@ async function main() {
   }
 
   // ------------------------------------------------------------------
+  await theSlicer(owner, client, admin.id, ayla.id);
+
+  // ------------------------------------------------------------------
   section("two saves at once");
   page = await settingsPage(owner);
   const racer = (["mailFromName", "passkeyRpName"] as const).find((k) => !isLocked(page, k));
@@ -710,9 +784,195 @@ async function main() {
     check("the Mail page still renders", (await owner.go(`${APP}/admin/mail`)).status === 200);
     const reg = await owner.raw(`${APP}/api/auth/passkey/generate-register-options`);
     check("a passkey can still be registered", reg.status === 200, `status ${reg.status}`);
+    const story = await db.story.create({ data: TICKET(ayla.id) });
+    const response = await client.go(`${APP}/story/${story.id}`);
+    const ticket = await response.text();
+    // With no row, the instance's slicer is DEFAULT_SLICER's if the stack
+    // sets it (the field is then locked, and opens on it), else PrusaSlicer.
+    const expected = openInLabel(isLocked(page, "defaultSlicer") ? houseOf(page) : DEFAULT_SLICER);
+    check(`a ticket still renders, its button naming the instance's slicer ("${expected}")`,
+          response.status === 200 && buttonOf(ticket) === expected, `status ${response.status}, ${String(buttonOf(ticket))}`);
+    await db.story.delete({ where: { id: story.id } });
   } finally {
     await putTableBack();
   }
+}
+
+/** A ticket of the client's, enough for its page to render; no bytes behind it. */
+const TICKET = (uploaderId: string) => ({
+  title: "Hook for the monitor arm", uploaderId, material: "PLA", colorName: "Slate", colorHex: "#4a5d78",
+  tip: "A beer", quantity: 1, filename: "monitor-hook-v3.stl", fileSize: 2_517_000, mimeType: "model/stl",
+  storageKey: "slicer-demo", dims: "78 × 40 × 22 mm",
+});
+
+/** The words on a ticket's slicer button — the text after its wedge. */
+const buttonOf = (html: string) => /<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<\/span>([^<]*)<\/summary>/.exec(html)?.[1];
+/**
+ * The slicer the settings page shows in force: its selected option, the
+ * empty one (or none) being PrusaSlicer, the built-in default.
+ */
+const houseOf = (page: string): SlicerId => {
+  const select = /<select\b[^>]*id="defaultSlicer"[\s\S]*?<\/select>/.exec(page)?.[0] ?? "";
+  const chosen = /<option\b[^>]*value="([^"]*)"[^>]*\sselected=""/.exec(select)?.[1];
+  return (chosen || DEFAULT_SLICER) as SlicerId;
+};
+/** The slicer link on a ticket. */
+const slicerLink = (html: string) => /href="(ppp:[^"]*)"/.exec(html)?.[1];
+
+/**
+ * The default slicer on the settings page, then what the ticket's button says
+ * for one person who chooses and one who does not (#102).
+ */
+async function theSlicer(owner: Browser, client: Browser, adminId: string, aylaId: string) {
+  section("the default slicer");
+  const page = await settingsPage(owner);
+  const auditBefore = (await changedRows()).length;
+  const select = /<select\b[^>]*id="defaultSlicer"[\s\S]*?<\/select>/.exec(page)?.[0] ?? "";
+  const choices = [...select.matchAll(/<option\b([^>]*)>([^<]*)</g)].map((m) => ({
+    value: /value="([^"]*)"/.exec(m[1]!)?.[1],
+    selected: /\sselected=""/.test(m[1]!),
+    label: unescapeHtml(m[2]!),
+  }));
+  check("its choices are PrusaSlicer, the built-in default, then every other slicer the helper has a profile for",
+        JSON.stringify(choices.map((c) => c.value)) === JSON.stringify(["", ...SLICER_IDS.filter((s) => s !== DEFAULT_SLICER)]) &&
+        choices[0]?.label === "PrusaSlicer, the built-in default" &&
+        choices.slice(1).every((c) => c.label === (slicerName(c.value as SlicerId) ?? "Another slicer — the button says “Open in your slicer”")),
+        JSON.stringify(choices));
+  const locked = isLocked(page, "defaultSlicer");
+  // The slicer the instance names, as the page shows it in force.
+  const house = houseOf(page);
+
+  if (locked) {
+    check("DEFAULT_SLICER is set, so the field is locked and says by what",
+          page.includes("DEFAULT_SLICER") && /<select\b[^>]*id="defaultSlicer"[^>]*disabled/.test(page));
+    const forged = await owner.save(page, { fields: ["defaultSlicer"], defaultSlicer: "orca" });
+    check("a save that names it anyway is refused", landed(forged).includes("result=locked") && landed(forged).includes("field=defaultSlicer"),
+          landed(forged));
+    check("and nothing was stored or audited", (await row())?.defaultSlicer == null && (await changedRows()).length === auditBefore);
+  } else {
+    for (const forged of ["superslicer", "Orca", "__proto__"]) {
+      const r = await owner.save(page, { defaultSlicer: forged });
+      check(`a forged ${JSON.stringify(forged)} is refused, in words about slicers`,
+            landed(r).includes("result=invalid") && landed(r).includes("field=defaultSlicer"), landed(r));
+    }
+    const refusedPage = await (await owner.go(`${APP}/admin/settings?result=invalid&field=defaultSlicer`)).text();
+    check("…not in words about names", refusedPage.includes("not a slicer this app can name") && !refusedPage.includes("64 characters"));
+    const prusa = await owner.save(page, { defaultSlicer: ` ${DEFAULT_SLICER} ` });
+    check("choosing PrusaSlicer (\" prusa \", trimmed) stores nothing: it is the built-in default",
+          landed(prusa).includes("result=unchanged") && (await row())?.defaultSlicer == null, landed(prusa));
+    check("and nothing was stored or audited", (await changedRows()).length === auditBefore);
+  }
+
+  section("the slicer on a ticket");
+  await db.user.update({ where: { id: aylaId }, data: { preferredSlicer: null } });
+  await db.user.update({ where: { id: adminId }, data: { preferredSlicer: null } });
+  const story = await db.story.create({ data: TICKET(aylaId) });
+  const ticket = async (b: Browser) => (await b.go(`${APP}/story/${story.id}`)).text();
+  // The one shape of link, whatever the button says: the helper reads the id
+  // and the credential, and nothing else.
+  const linkShape = new RegExp(`^ppp://slice/${story.id}\\?t=[A-Za-z0-9._-]+$`);
+  const says = (html: string, id: SlicerId) =>
+    buttonOf(html) === openInLabel(id) && html.includes(`Opens ${slicerName(id) ?? "your slicer"} on <strong>this</strong> machine.`) &&
+    linkShape.test(slicerLink(html) ?? "");
+
+  let html = await ticket(client);
+  if (house === DEFAULT_SLICER) {
+    check("with nothing chosen anywhere, the button is exactly what it was before there was a choice",
+          html.includes(`</span>Open in PrusaSlicer</summary>`) &&
+          html.includes("Opens PrusaSlicer on <strong>this</strong> machine. Needs the one-time") && linkShape.test(slicerLink(html) ?? ""),
+          `${buttonOf(html)} ${slicerLink(html)}`);
+  } else {
+    check(`with nothing chosen, the button names the instance's slicer (${house})`, says(html, house), String(buttonOf(html)));
+  }
+
+  // The instance's default, for somebody who has not chosen.
+  let instanceSlicer: SlicerId = house;
+  if (!locked) {
+    const saved = await owner.save(await settingsPage(owner), { defaultSlicer: "orca" });
+    check("the owner saves OrcaSlicer as the default", landed(saved).includes("result=saved") && (await row())?.defaultSlicer === "orca",
+          landed(saved));
+    check("on the trail, before and after",
+          same(changesOf((await changedRows()).at(-1)), { defaultSlicer: { from: null, to: "orca" } }),
+          JSON.stringify((await changedRows()).at(-1)?.detail));
+    check("written by the owner", (await changedRows()).at(-1)?.actorId === adminId);
+    const audit = await (await owner.go(`${APP}/admin/audit?lens=settings`, { headers: { "accept-language": "en" } })).text();
+    check("and the audit page names the slicers, not their ids",
+          unescapeHtml(audit).includes("default slicer: PrusaSlicer, the built-in default → “OrcaSlicer”"),
+          (unescapeHtml(audit).match(/default slicer:[^<]*/) ?? ["nothing"])[0]);
+    check("the page opens on it", /<option[^>]*value="orca"[^>]*selected/.test(await settingsPage(owner)));
+    instanceSlicer = "orca";
+    html = await ticket(client);
+    check("somebody who has not chosen gets it on the next ticket they open — \"Open in OrcaSlicer\", the same link",
+          says(html, "orca"), `${buttonOf(html)} ${slicerLink(html)}`);
+  }
+
+  // A person's own choice on /me.
+  const mePage = async () => (await client.go(`${APP}/me`)).text();
+  const pickerOf = (h: string) => (h.match(/<form\b[\s\S]*?<\/form>/g) ?? []).find((f) => f.includes('name="slicer"')) ?? "";
+  const picker = pickerOf(await mePage());
+  const offered = [...picker.matchAll(/<option\b([^>]*)>([^<]*)<\/option>/g)].map((m) => ({
+    value: /value="([^"]*)"/.exec(m[1]!)?.[1],
+    label: unescapeHtml(m[2]!),
+  }));
+  check("/me offers the instance's slicer by name, then every slicer on the list",
+        JSON.stringify(offered.map((o) => o.value)) === JSON.stringify(["", ...SLICER_IDS]) &&
+        offered[0]?.label === `Same as this instance (${slicerName(instanceSlicer) ?? "another slicer"})` &&
+        offered.slice(1).every((o) => o.label === (slicerName(o.value as SlicerId) ?? "Another slicer")),
+        JSON.stringify(offered));
+  check("with no choice made, \"Same as this instance\" is the one selected", /<option[^>]*value=""[^>]*selected/.test(picker));
+
+  const stored = async () => (await db.user.findUniqueOrThrow({ where: { id: aylaId } })).preferredSlicer;
+  for (const id of ["bambu", "other", "prusa"] as const) {
+    const r = await client.submit(`${APP}/me`, pickerOf(await mePage()), { slicer: id });
+    check(`choosing ${id} on /me is saved`, r.status >= 300 && r.status < 400 && (await stored()) === id,
+          `status ${r.status}, stored ${await stored()}`);
+    html = await ticket(client);
+    check(`…and the ticket says "${openInLabel(id)}", with the same link`, says(html, id), `${buttonOf(html)} ${slicerLink(html)}`);
+    check("…and /me opens on it", new RegExp(`<option[^>]*value="${id}"[^>]*selected`).test(pickerOf(await mePage())));
+  }
+  const ownerTicket = await ticket(owner);
+  check("the choice is that person's own: the owner, who has not chosen, still gets the instance's",
+        says(ownerTicket, instanceSlicer), String(buttonOf(ownerTicket)));
+
+  const followed = await client.submit(`${APP}/me`, pickerOf(await mePage()), { slicer: "" });
+  html = await ticket(client);
+  check("\"Same as this instance\" stores no choice, and the button follows the instance again",
+        followed.status >= 300 && followed.status < 400 && (await stored()) === null && says(html, instanceSlicer),
+        `${followed.status} ${await stored()} ${buttonOf(html)}`);
+
+  const spacedMe = await client.submit(`${APP}/me`, pickerOf(await mePage()), { slicer: " cura " });
+  check("a posted \" cura \" is trimmed and saved as cura, as the settings page trims",
+        !landed(spacedMe).includes("refused") && (await stored()) === "cura", `${landed(spacedMe)} ${await stored()}`);
+  await client.submit(`${APP}/me`, pickerOf(await mePage()), { slicer: "" });
+  for (const forged of ["superslicer", "Orca", "__proto__"]) {
+    const r = await client.submit(`${APP}/me`, pickerOf(await mePage()), { slicer: forged });
+    check(`a posted ${JSON.stringify(forged)}, which the page never offered, is refused and nothing is saved`,
+          landed(r).includes("slicer=refused") && (await stored()) === null, `${r.status} ${landed(r)}`);
+  }
+  check("and the page says so",
+        (await (await client.go(`${APP}/me?slicer=refused`)).text()).includes("That slicer is not on the list, so nothing was changed."));
+
+  // A row is not only written by the form: a choice this build has no slicer
+  // for falls back to the instance's, on the ticket and on /me.
+  await db.user.update({ where: { id: aylaId }, data: { preferredSlicer: "superslicer" } });
+  html = await ticket(client);
+  check("a stored choice this build does not know falls back to the instance's", says(html, instanceSlicer), String(buttonOf(html)));
+  check("…and /me shows it as \"Same as this instance\"", /<option[^>]*value=""[^>]*selected/.test(pickerOf(await mePage())));
+  await db.user.update({ where: { id: aylaId }, data: { preferredSlicer: null } });
+
+  if (!locked) {
+    // A slicer a later version knew, in the row after a rollback: not in
+    // force, and cleared by the next save — on the trail.
+    await db.instanceSettings.update({ where: { id: "instance" }, data: { defaultSlicer: "superslicer" } });
+    html = await ticket(client);
+    check("a saved default this build does not know is passed over: PrusaSlicer", says(html, DEFAULT_SLICER), String(buttonOf(html)));
+    const cleared = await owner.save(await settingsPage(owner), { defaultSlicer: "" });
+    const last = (await changedRows()).at(-1);
+    check("clearing it clears it, and says what was cleared",
+          (await row())?.defaultSlicer === null && changesOf(last)?.defaultSlicer?.cleared === "superslicer",
+          `${landed(cleared)} ${JSON.stringify(last?.detail)}`);
+  }
+  await db.story.delete({ where: { id: story.id } });
 }
 
 /** Set while the settings table is renamed away; `putTableBack` undoes it. */

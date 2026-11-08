@@ -9,6 +9,7 @@ import { mailStatus } from "@/lib/email";
 import { IMPORT_SOURCES, SOURCE_LABEL } from "@/lib/import-source";
 import { sourceUrl } from "@/lib/runtime";
 import { SETTING_KEYS, effectiveSettings, lockedFields, parseMailFrom, type SettingKey } from "@/lib/settings";
+import { DEFAULT_SLICER, SLICERS } from "@/lib/slicers";
 import { AppHeader } from "@/components/app-header";
 import { Button, Input, Kicker, Label, Notice } from "@/components/ui";
 import { Toast } from "@/components/toast";
@@ -51,6 +52,8 @@ export default async function SettingsPage({
       ? t("result.invalidSources")
       : outcome === "invalid" && fieldName === "defaultLocale"
       ? t("result.invalidLocale")
+      : outcome === "invalid" && fieldName === "defaultSlicer"
+      ? t("result.invalidSlicer")
       : outcome === "locked" || outcome === "invalid"
       ? t(`result.${outcome}`, { field: fieldName ? t(`fields.${fieldName}.label`) : t("result.aField") })
       : outcome === "unknown"
@@ -163,6 +166,32 @@ export default async function SettingsPage({
               </select>
               <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{t("fields.defaultLocale.help")}</p>
               {origin("defaultLocale")}
+            </div>
+
+            {/* The slicer the ticket's button names (#102): PrusaSlicer is
+                the empty option, the built-in default, and is not stored, as
+                English is not; then every other slicer the helper has a
+                profile for, and "another slicer" for one it opens under a
+                profile of a different name. */}
+            <div className="mb-[22px]" data-setting="defaultSlicer" data-locked={locked.has("defaultSlicer")}>
+              <Label htmlFor="defaultSlicer">{t("fields.defaultSlicer.label")}</Label>
+              <select
+                id="defaultSlicer"
+                name={locked.has("defaultSlicer") ? undefined : "defaultSlicer"}
+                // DEFAULT_SLICER="prusa" is the empty option's slicer too.
+                defaultValue={settings.defaultSlicer.value === DEFAULT_SLICER ? "" : (settings.defaultSlicer.value ?? "")}
+                disabled={locked.has("defaultSlicer")}
+                className="w-full cursor-pointer rounded-card border-[3px] border-ink bg-cream-2 px-[12px] py-[10px] text-[15px] text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">{t("fields.defaultSlicer.builtIn")}</option>
+                {SLICERS.filter((s) => s.id !== DEFAULT_SLICER).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name ?? t("fields.defaultSlicer.other")}
+                  </option>
+                ))}
+              </select>
+              <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{t("fields.defaultSlicer.help")}</p>
+              {origin("defaultSlicer")}
             </div>
 
             <fieldset

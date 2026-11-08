@@ -5,7 +5,8 @@
 Every ticket has an **Open in PrusaSlicer** control. Clicking it fetches the
 model and opens it in PrusaSlicer on the machine you clicked from, or in
 another slicer if you configure one (see
-[OrcaSlicer, and other slicers](#orcaslicer-and-other-slicers)). This page is
+[OrcaSlicer, and other slicers](#orcaslicer-and-other-slicers)) — and then the
+button can say so ([its name](#the-buttons-name)). This page is
 how to set that up once, on [Linux](#setup-linux) or [Windows](#windows), and
 why it works the way it does.
 
@@ -282,6 +283,24 @@ A profile it does not know is refused by name.
 
 Tested by hand: PrusaSlicer on Linux, and ElegooSlicer on Windows 11. The other
 rows have not been clicked through yet — a report either way is welcome.
+
+### The button's name
+
+The button says *Open in PrusaSlicer* until you tell the app otherwise. Pick
+your slicer on your profile (`/me`, **Slicer**) and every ticket says *Open in
+ElegooSlicer* for you. *Another slicer* makes it *Open in your slicer*, for one
+the helper opens under a profile of a different name — SuperSlicer under
+`prusa`, a vendor's OrcaSlicer build under `orca`. It has no profile of its
+own: keep the helper on the profile it opens with (`prusa` for SuperSlicer),
+since `PPP_SLICER_PROFILE=other` is refused. If you have not picked one,
+the button names the instance's default, which the printer owner sets under
+**Settings** ([deployment](deployment.md#slicer)).
+
+That changes the words and nothing else. The link is the same for every
+slicer, and the helper still opens what its own `slicer.conf` says — so set
+`PPP_SLICER_PROFILE` here and the slicer on your profile to the same one. The
+app cannot do it for you: the slicer is on your machine, and a link that chose
+which program to run would let any page that can write a link choose it too.
 
 OrcaSlicer also has its own `orcaslicer://open?file=` scheme, and unlike
 PrusaSlicer it is not obviously locked to an allowlist — if a future version

@@ -147,6 +147,15 @@
       "followBrowser": "Suivre mon navigateur",
       "save": "Enregistrer",
       "refused": "Cette langue n’est pas proposée ici : rien n’a été changé."
+    },
+    "slicer": {
+      "heading": "Trancheur",
+      "lead": "Le trancheur que nomme le bouton « Open in … » de vos tickets. Seul le nom change : c’est l’utilitaire installé sur votre machine qui décide quel trancheur s’ouvre, selon <mono>PPP_SLICER_PROFILE</mono> dans son <mono>slicer.conf</mono>.",
+      "sameAsInstance": "Comme cette instance ({name})",
+      "other": "Un autre trancheur",
+      "otherInSentence": "un autre trancheur",
+      "save": "Enregistrer",
+      "refused": "Ce trancheur n’est pas dans la liste : rien n’a été changé."
     }
   },
   "adminSso": {
@@ -265,10 +274,13 @@
     "none": "aucun",
     "noName": "pas de nom",
     "builtInLanguage": "anglais, la langue de base",
+    "builtInSlicer": "PrusaSlicer, le trancheur de base",
+    "otherSlicer": "un autre trancheur",
     "fields": {
       "passkeyRpName": "nom des clés d’accès",
       "mailFromName": "nom de l’expéditeur",
       "defaultLocale": "langue par défaut",
+      "defaultSlicer": "trancheur par défaut",
       "importSources": "importer depuis"
     }
   },
@@ -296,6 +308,12 @@
         "help": "Pour un visiteur dont le navigateur ne demande aucune des langues de l’application, et pour le courrier de qui n’en a pas choisi sur sa page — invitations comprises. Chacun peut toujours choisir la sienne.",
         "builtIn": "Anglais, la langue de base"
       },
+      "defaultSlicer": {
+        "label": "Trancheur pour qui n’en a pas choisi",
+        "help": "Le trancheur que nomme le bouton « Open in … » de chaque ticket, pour qui n’en a pas choisi sur sa page. Seul le nom change : c’est l’utilitaire installé sur la machine de chacun qui décide quel trancheur s’ouvre.",
+        "builtIn": "PrusaSlicer, le trancheur de base",
+        "other": "Un autre trancheur — le bouton dit « Open in your slicer »"
+      },
       "importSources": {
         "label": "Importer depuis un lien",
         "option": "Permettre de coller un lien {source} au lieu d’envoyer un fichier",
@@ -312,6 +330,7 @@
       "invalid": "{field} : impossible de l’enregistrer ainsi. 64 caractères au plus, sur une seule ligne, sans \" < > \\ ni caractères de mise en forme invisibles. Rien n’a été enregistré.",
       "invalidSources": "Ce n’est pas un site depuis lequel l’application sait importer. Rien n’a été enregistré.",
       "invalidLocale": "Ce n’est pas une langue que l’application connaît. Rien n’a été enregistré.",
+      "invalidSlicer": "Ce n’est pas un trancheur que l’application sait nommer. Rien n’a été enregistré.",
       "unknown": "Ce formulaire nommait un réglage que cette page n’a pas. Rien n’a été enregistré.",
       "aField": "Un réglage"
     },
@@ -462,6 +481,7 @@
   },
   "slicer": {
     "openIn": "Ouvrir dans {slicer}",
+    "yourSlicer": "votre trancheur",
     "send": "Envoyer {ref} au trancheur",
     "help": "Ouvre {slicer} sur <strong>cette</strong> machine. Il faut l’assistant, à installer une fois — voyez <setup>la mise en place</setup>. Sans lui, rien ne se passe : le téléchargement juste à côté marche partout."
   },

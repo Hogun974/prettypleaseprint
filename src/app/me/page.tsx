@@ -13,6 +13,9 @@ import { Kicker, StatusChip } from "@/components/ui";
 import { ColorSwatch } from "@/components/color-swatch";
 import { SsoPanel } from "./sso-panel";
 import { LanguagePanel } from "./language-panel";
+import { SlicerPanel } from "./slicer-panel";
+import { instanceSlicer } from "@/lib/settings";
+import { DEFAULT_SLICER } from "@/lib/slicers";
 
 import type { StoryStatus } from "@prisma/client";
 
@@ -45,17 +48,20 @@ type Card = { value: string; label: string; skin: string };
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sso?: string; language?: string }>;
+  searchParams: Promise<{ sso?: string; language?: string; slicer?: string }>;
 }) {
-  const { sso, language } = await searchParams;
+  const { sso, language, slicer } = await searchParams;
   const user = await requireUser("/me");
   const owner = await printerName();
   const isAdmin = user.role === "admin";
   const scope = storyScope(user);
-  const mine = await db.user.findUnique({
-    where: { id: user.id },
-    select: { notifyByEmail: true, preferredLocale: true },
-  });
+  const [mine, houseSlicer] = await Promise.all([
+    db.user.findUnique({
+      where: { id: user.id },
+      select: { notifyByEmail: true, preferredLocale: true, preferredSlicer: true },
+    }),
+    instanceSlicer(),
+  ]);
   // Only worth asking where there is mail to send. Without a transport the
   // switch would be a promise the deployment cannot keep.
   const mail = mailConfigured() ? mine : null;
@@ -241,6 +247,12 @@ export default async function ProfilePage({
         )}
 
         <LanguagePanel preference={mine?.preferredLocale ?? null} status={language} />
+
+        <SlicerPanel
+          preference={mine?.preferredSlicer ?? null}
+          instanceDefault={houseSlicer ?? DEFAULT_SLICER}
+          status={slicer}
+        />
       </main>
     </>
   );

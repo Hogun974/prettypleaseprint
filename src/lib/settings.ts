@@ -4,6 +4,7 @@ import { offeredLocales, warnOnce } from "@/i18n/catalogue";
 import { SOURCE_LOCALE, type Locale } from "@/i18n/locales";
 import { db } from "@/lib/db";
 import { IMPORT_SOURCES, enabledSources, type ImportSource } from "@/lib/import-source";
+import { DEFAULT_SLICER, SLICER_IDS, isSlicer, type SlicerId } from "@/lib/slicers";
 
 /**
  * The instance's settings: what the owner can change on /admin/settings, and
@@ -38,6 +39,16 @@ import { IMPORT_SOURCES, enabledSources, type ImportSource } from "@/lib/import-
  *                    in the log, and the field stays locked — English applies,
  *                    as it did, rather than a row the page could not show as
  *                    in force.
+ *   DEFAULT_SLICER   new with its field (#102), and read the way DEFAULT_LOCALE
+ *                    is, so the two variables behave alike: set if present
+ *                    and not blank; set to an id src/lib/slicers.ts does not
+ *                    have, it is ignored with one line in the log and still
+ *                    locks the field — PrusaSlicer applies, what the button
+ *                    said before there was a choice. Trimmed, as
+ *                    DEFAULT_LOCALE is, but not case-folded: the helper's
+ *                    PPP_SLICER_PROFILE is case-sensitive, and `Orca` is not
+ *                    quietly read as `orca` here when the helper would refuse
+ *                    it there.
  *
  * Read per call, from the database, with no cache in between: a save applies
  * on the very next request without a restart, and there is no second copy to
@@ -106,6 +117,17 @@ const OfferedLocale = z
   .string()
   .refine((code) => code !== SOURCE_LOCALE && offeredLocales().includes(code), { message: "not a language this build offers" });
 
+/**
+ * A slicer the button can name (src/lib/slicers.ts). PrusaSlicer is not
+ * stored, as English is not: it is what an unset field means already, so
+ * saving it would only turn the default into a value that outlives a change of
+ * default.
+ */
+const KnownSlicer = z
+  .string()
+  .trim()
+  .refine((id): id is SlicerId => id !== DEFAULT_SLICER && isSlicer(id), { message: "not a slicer the helper has a profile for" });
+
 /** What the owner may save. A field left out is left as it is. */
 export const SettingsInput = z
   .object({
@@ -113,13 +135,20 @@ export const SettingsInput = z
     importSources: ImportSources,
     mailFromName: DisplayName.nullable(),
     defaultLocale: OfferedLocale.nullable(),
+    defaultSlicer: KnownSlicer.nullable(),
   })
   .partial()
   .strict();
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
 export type SettingKey = keyof z.infer<typeof SettingsInput>;
-export const SETTING_KEYS: readonly SettingKey[] = ["passkeyRpName", "importSources", "mailFromName", "defaultLocale"];
+export const SETTING_KEYS: readonly SettingKey[] = [
+  "passkeyRpName",
+  "importSources",
+  "mailFromName",
+  "defaultLocale",
+  "defaultSlicer",
+];
 
 export type Source = "env" | "db" | "default";
 export type Effective<T> = { value: T; source: Source; envVar: string };
@@ -137,6 +166,12 @@ export type EffectiveSettings = {
    * `null`: English, the built-in default.
    */
   defaultLocale: Effective<Locale | null>;
+  /**
+   * The slicer the ticket's button names for whoever has not chosen one on
+   * /me (`slicerFor`, src/components/open-in-slicer.tsx). `null`: PrusaSlicer,
+   * the built-in default.
+   */
+  defaultSlicer: Effective<SlicerId | null>;
 };
 
 export type MailSender =
@@ -152,9 +187,18 @@ export type SettingsRow = {
   mailFromName: string | null;
   /** Optional so a row from before the field was read (or a test's) still types. */
   defaultLocale?: string | null;
+  defaultSlicer?: string | null;
 } | null;
 
 type Env = Record<string, string | undefined>;
+
+const warnedSlicer = new Set<string>();
+/** Once per process, as for the language: this is read on every ticket. */
+function warnSlicerOnce(message: string) {
+  if (warnedSlicer.has(message)) return;
+  warnedSlicer.add(message);
+  console.warn(`[settings] ${message}`);
+}
 
 /** The stored value if it passes the schema, otherwise nothing (and a log line). */
 function stored<T>(schema: z.ZodType<T>, value: unknown, field: string): T | undefined {
@@ -294,7 +338,34 @@ export function resolveSettings(
         : { value: null, source: "default", envVar: "DEFAULT_LOCALE" };
   }
 
-  return { passkeyRpName, importSources, mailFromName, mailFrom, defaultLocale };
+  // --- the slicer the ticket's button names (#102). The same shape as the
+  // language: a value the list does not have is passed over, once in the log,
+  // never shown as a name the helper has no profile for — and never fatal,
+  // since a later version's slicer can be in a row this version reads.
+  const slicerEnv = env.DEFAULT_SLICER?.trim();
+  let defaultSlicer: Effective<SlicerId | null>;
+  if (slicerEnv) {
+    if (!isSlicer(slicerEnv)) {
+      warnSlicerOnce(
+        `DEFAULT_SLICER="${slicerEnv}" is ignored: it is not a slicer this build knows, so the button names ` +
+          `PrusaSlicer. Known: ${SLICER_IDS.join(", ")}.`,
+      );
+    }
+    defaultSlicer = { value: isSlicer(slicerEnv) ? slicerEnv : null, source: "env", envVar: "DEFAULT_SLICER" };
+  } else {
+    const saved = row?.defaultSlicer ?? null;
+    if (saved !== null && !isSlicer(saved)) {
+      warnSlicerOnce(
+        `the default slicer saved on the settings page, "${saved}", is ignored: it is not a slicer this build ` +
+          `knows. Known: ${SLICER_IDS.join(", ")}.`,
+      );
+    }
+    defaultSlicer = isSlicer(saved)
+      ? { value: saved, source: "db", envVar: "DEFAULT_SLICER" }
+      : { value: null, source: "default", envVar: "DEFAULT_SLICER" };
+  }
+
+  return { passkeyRpName, importSources, mailFromName, mailFrom, defaultLocale, defaultSlicer };
 }
 
 /** Prisma's "the table does not exist" and "the column does not exist". */
@@ -316,7 +387,7 @@ export async function effectiveSettings(): Promise<EffectiveSettings> {
   try {
     row = await db.instanceSettings.findUnique({
       where: { id: SETTINGS_ID },
-      select: { passkeyRpName: true, importSources: true, mailFromName: true, defaultLocale: true },
+      select: { passkeyRpName: true, importSources: true, mailFromName: true, defaultLocale: true, defaultSlicer: true },
     });
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
@@ -340,6 +411,15 @@ export async function effectiveSettings(): Promise<EffectiveSettings> {
  */
 export async function instanceLocale(): Promise<Locale | null> {
   return (await effectiveSettings()).defaultLocale.value;
+}
+
+/**
+ * The slicer the button names for anybody who has not chosen one, from
+ * wherever it is set — DEFAULT_SLICER, then this page, then nothing
+ * (PrusaSlicer) — for `slicerFor` in src/components/open-in-slicer.tsx.
+ */
+export async function instanceSlicer(): Promise<SlicerId | null> {
+  return (await effectiveSettings()).defaultSlicer.value;
 }
 
 /** The import sources switched on, from wherever they are set. */

@@ -17,7 +17,8 @@ import { AdminActions } from "@/components/admin-actions";
 import { Conversation } from "@/components/conversation";
 import { ModelViewer } from "@/components/model-viewer";
 import { ModelTooLarge } from "@/components/model-too-large";
-import { OpenInSlicer, SLICER_NAME } from "@/components/open-in-slicer";
+import { OpenInSlicer, slicerFor } from "@/components/open-in-slicer";
+import { slicerName } from "@/lib/slicers";
 import { DownloadModel } from "@/components/download-model";
 import { Toast } from "@/components/toast";
 import { ColorSwatch } from "@/components/color-swatch";
@@ -55,16 +56,21 @@ export default async function StoryPage({
   // 404s rather than 403s for a client asking after someone else's story —
   // a 403 would confirm it exists.
   const story = await getStoryOr404(storyId, user);
-  const [owner, t, ticket, voice, bytes, viewerMessages] = await Promise.all([
+  // Which slicer this viewer's button names (#102): the button and the
+  // too-big note below both say it, from this one read.
+  const [owner, slicer, t, ticket, slicerT, voice, bytes, viewerMessages] = await Promise.all([
     printerName(),
+    slicerFor(user.id),
     getTranslations("story"),
     getTranslations("ticket"),
+    getTranslations("slicer"),
     relativeTimeVoice(),
     bytesVoice(),
     getClientMessages(CLIENT_GROUPS.story),
   ]);
   // Only read for the owner, whose panel is the only place they are said.
   const ownerWords = user.role === "admin" ? await getTranslations("ownerControls") : null;
+  const slicerWords = slicerName(slicer) ?? slicerT("yourSlicer");
 
   const currentIndex = (FLOW as readonly string[]).indexOf(story.status);
   // Null for an upload — and for anything in the column that is not a link
@@ -95,7 +101,7 @@ export default async function StoryPage({
                 so that the notice's words are only in the pages that show it
                 (./model-too-large.tsx says why). */}
             {story.fileSize > VIEWER_MAX_BYTES ? (
-              <ModelTooLarge fileSize={story.fileSize} slicerName={SLICER_NAME} />
+              <ModelTooLarge fileSize={story.fileSize} slicerName={slicerWords} />
             ) : (
               <NextIntlClientProvider messages={viewerMessages} timeZone="UTC">
                 <ModelViewer
@@ -141,7 +147,7 @@ export default async function StoryPage({
               </p>
             )}
 
-            {/* Send the model to a PrusaSlicer on the viewer's own machine.
+            {/* Send the model to the slicer on the viewer's own machine.
                 The bytes are fetched by a local helper, not by the slicer —
                 see the component and docs/prusaslicer.md for why. */}
             {/* The plain way to get the bytes — no helper, any machine. Kept
@@ -149,7 +155,7 @@ export default async function StoryPage({
                 one. */}
             <DownloadModel storyId={story.id} filename={story.filename} />
 
-            <OpenInSlicer storyId={story.id} userId={user.id} />
+            <OpenInSlicer storyId={story.id} userId={user.id} slicer={slicer} />
 
             <Conversation
               storyId={story.id}

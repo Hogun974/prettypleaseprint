@@ -893,6 +893,8 @@ owner changes them in the app, under **Settings** (`/admin/settings`):
   (`PASSKEY_RP_NAME`),
 - the name mail is sent under — the address stays in `MAIL_FROM`,
 - the language for anybody who has not chosen one ([`DEFAULT_LOCALE`](#language)),
+- the slicer the ticket's button names for anybody who has not chosen one
+  ([`DEFAULT_SLICER`](#slicer)),
 - whether people can import from a link (`IMPORT_SOURCES`).
 
 A change applies to the next request. Saving asks the owner to confirm who
@@ -947,6 +949,32 @@ locked, so the instance is in English, not down. A language saved on the page
 whose file a later image no longer has is passed over the same way. A language
 cannot be added to a running container: it is built in, so it comes with an
 image.
+
+### Slicer
+
+Nothing to set either. Every ticket has an *Open in PrusaSlicer* button
+([the helper](prusaslicer.md)). Each person picks the slicer it names on their
+profile, from the ones the helper has a profile for, and the button then reads
+*Open in OrcaSlicer*, *Open in Bambu Studio* — or *Open in your slicer*, for
+another one. Only the words change: which slicer opens is set in the helper on
+each person's machine (`PPP_SLICER_PROFILE` in its `slicer.conf`), and the
+link is the same for all of them.
+
+For anybody who has not chosen, the button names the owner's choice under
+**Settings** (*Slicer for anybody who has not chosen one*), else PrusaSlicer.
+To pin it from outside instead, set the variable; the field is then shown
+locked:
+
+```sh
+DEFAULT_SLICER="orca"
+```
+
+One of `prusa`, `orca`, `elegoo`, `bambu`, `cura` — the helper's profile
+names — or `other`, in lower case as the helper spells them; spaces around it
+are ignored, as for `DEFAULT_LOCALE`. Anything else is ignored rather than
+stopping the app — `[settings] DEFAULT_SLICER="…" is ignored` in the app's log,
+once, with the ones it knows — and the field stays locked, so the button names
+PrusaSlicer.
 
 ### What to back up
 

@@ -7,15 +7,28 @@ Notable changes. Every entry names a released version; deployments pin
 
 ### Upgrading
 
-- **1 database migration runs by itself**, in the `migrate` container:
-  `20261108120000_notification_message` adds two nullable columns to
-  `notification` and fills in nothing. Its rollback was rehearsed old → new →
-  old → new on one database at the level of the code rather than the images:
-  the previous version's own `notify`, feed and header query, with its own
-  generated client, read and write notifications on the migrated database as
-  before, and its `migrate deploy` finds nothing pending.
+- **Database migrations run by themselves**, in the `migrate` container.
+  Each adds nullable columns and fills in nothing:
+
+  - `20261108120000_notification_message` adds two nullable columns to `notification`
+  - `20261108130000_user_preferred_slicer` adds one to `user`
 
 ### Changed
+
+- **The slicer button names your slicer** (#102). Each person picks theirs on
+  their profile — PrusaSlicer, OrcaSlicer, ElegooSlicer, Bambu Studio or
+  UltiMaker Cura, the slicers the helper has a profile for, or *Another
+  slicer* — and every ticket's button then reads *Open in OrcaSlicer*, or
+  *Open in your slicer*, for them; the note under a model too big to preview
+  names it the same way. Somebody who has not chosen gets the instance's
+  default, which the owner sets under **Settings** (*Slicer for anybody who
+  has not chosen one*), with a fresh sign-in and a `settings.changed` row like
+  the page's other settings; `DEFAULT_SLICER` pins it from the environment and
+  locks the field. Only the words change: the link and its credential are the
+  same for every slicer, and which slicer opens is still `PPP_SLICER_PROFILE`
+  in the helper on each machine, so no helper needs reinstalling. Until
+  somebody chooses, every button is exactly what it was. `verify:settings`
+  covers the default, the choice and the ticket.
 
 - **Notifications in the language of whoever reads them** (#103). The
   Activity panel says each notification in its reader's language, and its

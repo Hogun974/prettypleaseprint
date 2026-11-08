@@ -11,6 +11,7 @@ import { requireFreshAuth } from "@/lib/reauth";
 import { record } from "@/lib/audit";
 import { OIDC_PROVIDER_ID, authMethods, oidcConfig } from "@/lib/auth-methods";
 import { offeredLocales } from "@/i18n/catalogue";
+import { isSlicer } from "@/lib/slicers";
 
 /**
  * Your own language, from the picker on /me: a code from messages/, or empty
@@ -38,6 +39,35 @@ export async function setLanguageAction(formData: FormData): Promise<void> {
   // Back to the picker, which the next render reads in the language just
   // chosen — that is the confirmation.
   redirect("/me#language");
+}
+
+/**
+ * Your own slicer, from the picker on /me (#102): an id from
+ * src/lib/slicers.ts, or empty for "Same as this instance", stored as null.
+ *
+ * Held to the language's rules, for the same reasons. Yours only: the id
+ * comes from the session, never from the form. Only a slicer on the list —
+ * trimmed, as the settings page trims, but not case-folded, as the helper
+ * reads its profile — so a value the page
+ * never offered is refused whole and nothing is saved. PrusaSlicer is stored
+ * when it is picked, unlike on the settings page: here it means "PrusaSlicer,
+ * whatever the instance's default becomes", which null would not.
+ *
+ * Not on the audit trail and no fresh sign-in: it changes the words on one
+ * person's own buttons, and nothing about who can do what, what the server
+ * fetches, or where anybody's data goes.
+ */
+export async function setSlicerAction(formData: FormData): Promise<void> {
+  const user = await requireUser("/me");
+  const raw = formData.get("slicer");
+  const value = typeof raw === "string" ? raw.trim() : raw;
+  if (typeof value !== "string" || (value !== "" && !isSlicer(value))) {
+    redirect("/me?slicer=refused#slicer");
+  }
+  await db.user.update({ where: { id: user.id }, data: { preferredSlicer: value === "" ? null : value } });
+  revalidatePath("/me");
+  // Back to the picker, which opens on what was just chosen.
+  redirect("/me#slicer");
 }
 
 /**
