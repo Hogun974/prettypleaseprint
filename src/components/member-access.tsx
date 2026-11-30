@@ -18,6 +18,8 @@ export type MemberAccessLabels = {
   /** "Revoke Ayla's access", or "Restore Ayla's access". */
   submit: string;
   working: string;
+  /** The word a refusal opens with (auth.notice.holdOn). */
+  holdOn: string;
 };
 
 function Submit({ revoke, labels }: { revoke: boolean; labels: MemberAccessLabels }) {
@@ -87,7 +89,7 @@ export function MemberAccess({
         </div>
         {state.error && (
           <div className="mt-[8px]">
-            <Notice tone="warn">{state.error}</Notice>
+            <Notice tone="warn" label={labels.holdOn}>{state.error}</Notice>
           </div>
         )}
       </form>

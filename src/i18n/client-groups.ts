@@ -60,7 +60,7 @@ export const CLIENT_GROUPS = {
   welcome: ["welcome.prompt", "auth.notice", "problems.auth.betterAuth"],
   upload: [
     "upload.form", "ticket.priority", "units.bytes",
-    "problems.upload", "problems.wish", "problems.requeue", "problems.api", "problems.import",
+    "problems.upload", "problems.wish", "problems.requeue", "problems.api", "problems.import", "auth.notice",
   ],
   story: ["viewer"],
 } as const;

@@ -28,6 +28,7 @@ export default async function MailPage({
 }: {
   searchParams: Promise<{ test?: string; locale?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const user = await requireAdmin();
   const { test, locale } = await searchParams;
   const t = await getTranslations("adminMail");
@@ -82,7 +83,7 @@ export default async function MailPage({
 
           {error && (
             <div className="mb-[22px]">
-              <Notice tone="warn">{error}</Notice>
+              <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>
             </div>
           )}
 

@@ -48,6 +48,7 @@ export default async function StoryPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ sent?: string; toast?: string; error?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const [{ id }, { sent, toast, error }] = await Promise.all([params, searchParams]);
   const storyId = Number(id);
   if (!Number.isInteger(storyId)) notFound();
@@ -367,7 +368,7 @@ export default async function StoryPage({
                 </h2>
                 {error && (
                   <div className="mb-[13.2px]">
-                    <Notice tone="warn">{error}</Notice>
+                    <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>
                   </div>
                 )}
                 <AdminActions

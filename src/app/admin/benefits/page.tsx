@@ -31,6 +31,7 @@ export default async function BenefitsPage({
 }: {
   searchParams: Promise<{ toast?: string; error?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const [{ toast, error }, admin, t] = await Promise.all([
     searchParams,
     requireAdmin(),
@@ -54,7 +55,7 @@ export default async function BenefitsPage({
 
         {error && (
           <div className="mb-[17.6px]">
-            <Notice tone="warn">{error}</Notice>
+            <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>
           </div>
         )}
 

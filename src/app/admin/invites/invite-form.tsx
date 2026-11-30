@@ -18,6 +18,8 @@ export type InviteFormLabels = {
   name: string;
   send: string;
   sending: string;
+  /** The word a refusal opens with (auth.notice.holdOn). */
+  holdOn: string;
   handover: HandoverLabels;
 };
 
@@ -96,7 +98,7 @@ export function InviteForm({ labels }: { labels: InviteFormLabels }) {
 
       {state.error && (
         <div className="mt-[13.2px]">
-          <Notice tone="warn">{state.error}</Notice>
+          <Notice tone="warn" label={labels.holdOn}>{state.error}</Notice>
         </div>
       )}
     </form>

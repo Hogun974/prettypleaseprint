@@ -15,6 +15,7 @@ import { UploadForm } from "./upload-form";
 export const dynamic = "force-dynamic";
 
 export default async function UploadPage() {
+  const notice = await getTranslations("auth.notice");
   const user = await requireUser("/upload");
   const [owner, catalog, activeBenefits, sources, t, formMessages] = await Promise.all([
     printerName(),
@@ -65,7 +66,7 @@ export default async function UploadPage() {
           </NextIntlClientProvider>
         ) : (
           <div className="max-w-[780px]">
-            <Notice tone="warn">{t("noCatalog")}</Notice>
+            <Notice tone="warn" label={notice("holdOn")}>{t("noCatalog")}</Notice>
           </div>
         )}
       </main>

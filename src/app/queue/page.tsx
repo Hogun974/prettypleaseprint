@@ -36,6 +36,7 @@ export default async function QueuePage({
 }: {
   searchParams: Promise<{ toast?: string; error?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const [{ toast, error }, admin] = await Promise.all([searchParams, requireAdmin()]);
   const [owner, t, ticket, voice, bytes] = await Promise.all([
     printerName(),
@@ -75,7 +76,7 @@ export default async function QueuePage({
 
         {error && (
           <div className="mb-[22px] max-w-[640px]">
-            <Notice tone="warn">{error}</Notice>
+            <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>
           </div>
         )}
 

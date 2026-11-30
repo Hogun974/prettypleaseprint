@@ -68,6 +68,7 @@ function relative(date: Date, voice: { locale: string; justNow: string }): strin
  * answer, the actions say in the owner's language (./actions.ts).
  */
 export default async function InvitesPage() {
+  const notice = await getTranslations("auth.notice");
   const [admin, t, voice] = await Promise.all([
     requireAdmin(),
     getTranslations("adminInvites"),
@@ -88,6 +89,7 @@ export default async function InvitesPage() {
     name: t("form.name"),
     send: t("form.send"),
     sending: t("form.sending"),
+    holdOn: notice("holdOn"),
     handover: handover(t("form.note")),
   };
   const resetLabels = (name: string) => ({
@@ -95,6 +97,8 @@ export default async function InvitesPage() {
     help: t("reset.help", { name, minutes: RESET_TTL_MINUTES }),
     submit: t("reset.submit"),
     working: t("reset.working"),
+    holdOn: notice("holdOn"),
+    good: notice("good"),
     handover: handover(t("reset.note", { minutes: RESET_TTL_MINUTES })),
   });
   const accessLabels = (name: string, suspended: boolean) => ({
@@ -102,6 +106,7 @@ export default async function InvitesPage() {
     help: suspended ? t("access.suspendedHelp", { name }) : t("access.revokeHelp", { name }),
     submit: suspended ? t("access.restoreName", { name }) : t("access.revokeName", { name }),
     working: t("access.working"),
+    holdOn: notice("holdOn"),
   });
 
   const [invites, memberList] = await Promise.all([
@@ -136,7 +141,7 @@ export default async function InvitesPage() {
       <main className="mx-auto w-full max-w-[1180px] px-[26.4px] pb-[80px] pt-[35.2px]">
         {ssoWords && (
           <div className="mb-[22px]">
-            <Notice tone="warn">
+            <Notice tone="warn" label={notice("holdOn")}>
               {ssoWords("adminSso.ownerNotConnected", { name: sso?.name ?? ssoWords("waysIn.sso.defaultName") })}
             </Notice>
           </div>

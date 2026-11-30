@@ -1696,7 +1696,6 @@ async function main() {
   // still open, a ticket of hers — removed again at the end.
   const { INVITE_TTL_DAYS } = await import("../src/lib/invites");
   const { RESET_TTL_MINUTES } = await import("../src/lib/password-reset");
-  const { formatBytes } = await import("../src/lib/upload-limits");
   // REFUSAL_ACTIONS in src/lib/dashboard.ts, which is server-only and cannot
   // be imported here; the panels are counted the way it counts them.
   const REFUSAL_ACTIONS = ["invite.rejected", "upload.rejected", "file.refused", "auth.sso_link_refused"];

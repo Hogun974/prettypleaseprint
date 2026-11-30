@@ -136,6 +136,7 @@ export function UploadForm({
   // in English and sends the key of its sentence beside it; the form says
   // that key, from the groups under `problems` its keys fall in.
   const t = useTranslations("upload.form");
+  const notice = useTranslations("auth.notice");
   const priorityName = useTranslations("ticket.priority");
   const units = useTranslations("units.bytes");
   const said = {
@@ -426,7 +427,7 @@ export function UploadForm({
       )}
       {gone.length > 0 && (
         <div className="mt-[13.2px]">
-          <Notice tone="warn">
+          <Notice tone="warn" label={notice("holdOn")}>
             {t("gone", {
               count: gone.length,
               what: new Intl.ListFormat(locale, { type: "conjunction" }).format(gone),
@@ -600,7 +601,7 @@ export function UploadForm({
 
       {phase.kind === "error" && (
         <div className="mt-[13.2px]">
-          <Notice tone="warn">{phase.message}</Notice>
+          <Notice tone="warn" label={notice("holdOn")}>{phase.message}</Notice>
         </div>
       )}
 

@@ -33,6 +33,7 @@ export default async function PrintAgainPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const { id } = await params;
   const storyId = Number(id);
   if (!Number.isInteger(storyId) || storyId <= 0) notFound();
@@ -90,7 +91,7 @@ export default async function PrintAgainPage({
           </NextIntlClientProvider>
         ) : (
           <div className="max-w-[780px]">
-            <Notice tone="warn">{t("noCatalog")}</Notice>
+            <Notice tone="warn" label={notice("holdOn")}>{t("noCatalog")}</Notice>
           </div>
         )}
       </main>

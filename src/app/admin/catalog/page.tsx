@@ -55,6 +55,7 @@ export default async function CatalogPage({
 }: {
   searchParams: Promise<{ toast?: string; error?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const [admin, params, materials, t, e] = await Promise.all([
     requireAdmin(),
     searchParams,
@@ -89,8 +90,8 @@ export default async function CatalogPage({
           {t("lead")}
         </p>
 
-        {params.toast && <div className="mb-[17.6px] max-w-[780px]"><Notice tone="good">{params.toast}</Notice></div>}
-        {params.error && <div className="mb-[17.6px] max-w-[780px]"><Notice tone="warn">{params.error}</Notice></div>}
+        {params.toast && <div className="mb-[17.6px] max-w-[780px]"><Notice tone="good" label={notice("good")}>{params.toast}</Notice></div>}
+        {params.error && <div className="mb-[17.6px] max-w-[780px]"><Notice tone="warn" label={notice("holdOn")}>{params.error}</Notice></div>}
 
         <form action={addMaterialAction} className="mb-[26.4px] flex max-w-[680px] flex-wrap items-end gap-[13.2px] rounded-panel border-[3px] border-ink bg-aqua-wash p-[22px] shadow-stamp">
           <div className="min-w-[220px] flex-1">

@@ -17,6 +17,9 @@ export type ResetPasswordLabels = {
   help: string;
   submit: string;
   working: string;
+  /** The words a notice opens with (auth.notice). */
+  holdOn: string;
+  good: string;
   handover: HandoverLabels;
 };
 
@@ -74,7 +77,7 @@ export function ResetPassword({
         </div>
         {state.sent && !state.handoverUrl && (
           <div className="mt-[8px]">
-            <Notice tone="good">
+            <Notice tone="good" label={labels.good}>
               {state.notice}
             </Notice>
           </div>
@@ -87,7 +90,7 @@ export function ResetPassword({
         )}
         {state.error && (
           <div className="mt-[8px]">
-            <Notice tone="warn">{state.error}</Notice>
+            <Notice tone="warn" label={labels.holdOn}>{state.error}</Notice>
           </div>
         )}
       </form>

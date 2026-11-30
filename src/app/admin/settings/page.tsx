@@ -39,6 +39,7 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ result?: string; field?: string }>;
 }) {
+  const notice = await getTranslations("auth.notice");
   const user = await requireAdmin();
   const { result, field } = await searchParams;
   const [t, themes] = await Promise.all([getTranslations("adminSettings"), getTranslations("themes")]);
@@ -100,7 +101,7 @@ export default async function SettingsPage({
 
           {error && (
             <div className="mb-[22px]">
-              <Notice tone="warn">{error}</Notice>
+              <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>
             </div>
           )}
 
