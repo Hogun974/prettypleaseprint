@@ -96,7 +96,7 @@ class Browser {
    * Submit a server-action form the way a browser without JavaScript does:
    * replay every hidden input React rendered, plus the visible values.
    */
-  async submit(url: string, html: string, values: Record<string, string>) {
+  async submit(url: string, html: string, values: Record<string, string>, headers: Record<string, string> = {}) {
     const form = /<form\b[\s\S]*?<\/form>/.exec(html)?.[0] ?? "";
     const body = new FormData();
     for (const tag of form.match(/<input\b[^>]*>/g) ?? []) {
@@ -106,7 +106,7 @@ class Browser {
       if (name) body.append(unescapeHtml(name), unescapeHtml(value));
     }
     for (const [k, v] of Object.entries(values)) body.set(k, v);
-    return this.raw(url, { method: "POST", body });
+    return this.raw(url, { method: "POST", body, headers });
   }
 }
 
@@ -929,6 +929,175 @@ async function main() {
     check(`Accept-Language "${header}": the rail, the form, a ticket and the pass read exactly the same English`,
           differ < 0, differ < 0 ? "" : firstDifference(visibleText(plainTrack[differ]!), visibleText(same[differ]!)));
   }
+  // What the track says back: a server action's toast or refusal, and the
+  // API's refusals the request form shows. The API answers in English, as it
+  // always has, and sends the key of its sentence beside it (`errorKey`,
+  // `errorValues`); a server action says its sentence in the reader's
+  // language (src/i18n/spoken.ts), and the form says the API's key
+  // (src/i18n/refusal.ts). First the English of each, word for word, and
+  // that every key, rendered from en.json, is that English.
+  const { sayRefusal } = await import("../src/i18n/refusal");
+  type Refusal = import("../src/i18n/refusal").Refusal;
+  const { formatBytes, MAX_UPLOAD_BYTES } = await import("../src/lib/upload-limits");
+  const { REJECTION_COPY, rejectionSpoken } = await import("../src/lib/models");
+  const { WISH_MESSAGES } = await import("../src/lib/catalog");
+  type Said = ((key: string, values?: Record<string, string | number>) => string) & { has: (key: string) => boolean };
+  const saidIn = (code: string, namespace?: string) =>
+    createTranslator({ locale: code, messages: layOver(code, catalogue(code)) as never, ...(namespace ? { namespace } : {}) } as never) as unknown as Said;
+  const PROBLEM_GROUPS = Object.keys((catalogue("en") as { problems: Record<string, unknown> }).problems);
+  /** What the request form shows for an API refusal, in a language: its own code, run here. */
+  const formSays = (code: string, body: Refusal) => {
+    const units = saidIn(code, "units.bytes");
+    const speakers = Object.fromEntries(PROBLEM_GROUPS.map((g) => [g, saidIn(code, `problems.${g}`)]));
+    return sayRefusal(body, "", speakers as never, (n) => formatBytes(n, { locale: code, say: (unit, size) => units(unit, { size }) }));
+  };
+  const enSaid = saidIn("en");
+
+  // The API, as the request form, a ticket's API client and the owner's call it.
+  const refusalOf = async (b: Browser, path: string, init: RequestInit) =>
+    (await (await b.raw(`${APP}${path}`, init)).json().catch(() => ({}))) as Refusal & { errorValues?: Record<string, unknown> };
+  const asJson = (method: string, body: unknown): RequestInit =>
+    ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const uploading = (fields: Record<string, string>): RequestInit => {
+    const body = new FormData();
+    body.set("file", new Blob([new Uint8Array(84)]), "part.stl");
+    for (const [k, v] of Object.entries({ material: "PETG", colorName: "Slate", quantity: "1", tip: "A beer", ...fields })) body.set(k, v);
+    return { method: "POST", body };
+  };
+  const wish = { material: "PETG", colorName: "Unobtainium", quantity: 1, tip: "A beer" };
+  await db.story.update({ where: { id: trackStory.id }, data: { status: "Printing" } });
+  const printingRefusal = await refusalOf(member, `/api/stories/${trackStory.id}`, { method: "DELETE" });
+  await db.story.update({ where: { id: trackStory.id }, data: { status: "Requested" } });
+  const importRefusal = await refusalOf(member, "/api/import/files", asJson("POST", { url: "not a link" }));
+  const API_REFUSALS: Array<[string, Refusal & { errorValues?: Record<string, unknown> }, string, string, Record<string, unknown>?]> = [
+    ["an upload from nobody", await refusalOf(new Browser(), "/api/upload", uploading({})),
+     "Sign in first.", "problems.upload.signIn"],
+    ["an upload of 99", await refusalOf(member, "/api/upload", uploading({ quantity: "99" })),
+     "More than 24 is a production run — ask the printer owner first.", "problems.wish.productionRun"],
+    ["a model page link that is not https", await refusalOf(member, "/api/upload", uploading({ modelPageUrl: "http://example.com/model" })),
+     "The model page link must use https.", "problems.wish.modelPageHttps"],
+    ["printing again in a colour off the shelf", await refusalOf(member, `/api/stories/${trackStory.id}/requeue`, asJson("POST", wish)),
+     "PETG in Unobtainium is not on the shelf any more — pick from what is.", "problems.requeue.offShelf",
+     { material: "PETG", colour: "Unobtainium" }],
+    ["a link the import cannot read", importRefusal,
+     importRefusal.errorKey === "problems.import.off"
+       ? "Importing from a link is not switched on for this instance."
+       : "That is not a link to a model on Printables.",
+     importRefusal.errorKey === "problems.import.off" ? "problems.import.off" : "problems.import.notALink"],
+    ["a priority that is not one", await refusalOf(member, `/api/stories/${trackStory.id}/priority`, asJson("POST", { priority: "urgent" })),
+     "That is not a priority.", "problems.story.notAPriority"],
+    ["an empty comment", await refusalOf(member, `/api/stories/${trackStory.id}/comments`, asJson("POST", { body: "  " })),
+     "Say something first.", "problems.story.saySomething"],
+    ["withdrawing a ticket already printing", printingRefusal,
+     `${trackRef} is already printing — ask ${printer} instead.`, "problems.story.alreadyStarted",
+     { ref: trackRef, status: "printing", owner: printer }],
+    ["moving a declined ticket along", await refusalOf(ownerIn, `/api/stories/${bigStory.id}/advance`, { method: "POST" }),
+     "Declined is the end of the line.", "problems.story.endOfLine", { status: "Declined" }],
+    ["declining an accepted ticket", await refusalOf(ownerIn, `/api/stories/${flaggedStory.id}/decline`, { method: "POST" }),
+     "Cannot decline a story that is already Accepted.", "problems.story.cannotDecline", { status: "Accepted" }],
+  ];
+  for (const [what, body, english, key, values] of API_REFUSALS) {
+    check(`the API refuses ${what} in English, word for word, with the key of its sentence beside it`,
+          body.error === english && body.errorKey === key &&
+            (values === undefined || JSON.stringify(body.errorValues) === JSON.stringify(values)),
+          JSON.stringify(body));
+    check(`…and the key, said from en.json, is that English`, formSays("en", body) === english, formSays("en", body));
+  }
+  // The rest, in process: every sentence the wish schema and the inspection
+  // can refuse with, and every toast an action writes, against the English
+  // the code wrote before it had a key.
+  const sizeRefusals: Refusal[] = [
+    ...Object.entries(REJECTION_COPY).map(([reason, error]) => {
+      const spoken = rejectionSpoken(reason as keyof typeof REJECTION_COPY);
+      return { error, errorKey: spoken.key, errorValues: spoken.values };
+    }),
+    {
+      error: `That file is ${formatBytes(300 * 1024 * 1024)} — the limit is ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+      errorKey: "problems.import.tooLarge", errorValues: { size: 300 * 1024 * 1024, limit: MAX_UPLOAD_BYTES },
+    },
+    ...Object.entries(WISH_MESSAGES).map(([name, error]) => ({ error, errorKey: `problems.wish.${name}` })),
+  ];
+  const sizesDiffer = sizeRefusals.filter((r) => formSays("en", r) !== r.error || !enSaid.has(r.errorKey as string));
+  check(`every refusal of the wish and of the file reads from en.json exactly as the API writes it (${sizeRefusals.length})`,
+        sizesDiffer.length === 0, sizesDiffer.map((r) => `${r.errorKey}: "${formSays("en", r)}"`).join(" | "));
+  const STATUSES = ["Requested", "Accepted", "Printing", "Delivery", "Done", "Declined"];
+  const OLD_SAID: Array<[string, Record<string, string>, string]> = [
+    ...STATUSES.slice(0, 5).map((s): [string, Record<string, string>, string] =>
+      ["story.toast.advanced", { title: "A bracket", status: enSaid(`ticket.status.${s}`), name: "Ayla" }, `“A bracket” → ${s} · Ayla notified`]),
+    ["story.toast.declined", { name: "Ayla" }, "Declined · Ayla notified"],
+    ["story.toast.flagged", { name: "Ayla" }, "Flagged · Ayla notified"],
+    ["story.toast.flagCleared", { name: "Ayla" }, "Flag cleared · Ayla notified"],
+    ["story.toast.withdrawn", { ref: "PPP-101" }, "PPP-101 withdrawn."],
+    ["story.toast.commentSent", {}, "Sent"],
+    ...["low", "medium", "high"].flatMap((p): Array<[string, Record<string, string>, string]> => [
+      ["story.toast.priorityAlready", { to: p }, `Already ${p} priority.`],
+      ["story.toast.priorityChanged", { to: p }, `Priority → ${p}.`],
+    ]),
+    ...["Done", "Declined"].map((s): [string, Record<string, string>, string] =>
+      ["problems.story.endOfLine", { status: s }, `${s} is the end of the line.`]),
+    ...STATUSES.map((s): [string, Record<string, string>, string] =>
+      ["problems.story.cannotDecline", { status: s }, `Cannot decline a story that is already ${s}.`]),
+    ...STATUSES.flatMap((from) => STATUSES.map((to): [string, Record<string, string>, string] =>
+      ["problems.story.notAStep", { from, to }, `${from} → ${to} is not a step along the flow.`])),
+    ...["printing", "delivery", "done"].map((s): [string, Record<string, string>, string] =>
+      ["problems.story.alreadyStarted", { ref: "PPP-101", status: s, owner: "Ruben" }, `PPP-101 is already ${s} — ask Ruben instead.`]),
+    ...["done", "declined"].map((s): [string, Record<string, string>, string] =>
+      ["problems.story.nothingToPrioritise", { ref: "PPP-101", status: s }, `PPP-101 is ${s} — there is nothing left to prioritise.`]),
+    ["problems.requeue.tipGone", { tip: "A beer" }, "“A beer” is not a benefit on offer any more — pick one from the list."],
+    ["problems.import.printables.status", { status: "503" }, "Printables answered 503. Download the file and upload it here instead."],
+    ["problems.import.printables.statusFile", { status: "404" }, "Printables answered 404 for the file. Download the file and upload it here instead."],
+  ];
+  const saidDiffer = OLD_SAID.filter(([key, values, old]) => enSaid(key, values) !== old);
+  check(`every toast and every templated refusal reads from en.json exactly as the code wrote it (${OLD_SAID.length})`,
+        saidDiffer.length === 0, saidDiffer.map(([key, values]) => `${key}: "${enSaid(key, values)}"`).join(" | "));
+
+  // And the server actions, as forms with JavaScript off: the address they
+  // send the browser back to carries the toast, and the page shows it.
+  const formsOf = (html: string) => html.match(/<form\b[\s\S]*?<\/form>/g) ?? [];
+  const ticketForms = async (acceptLanguage?: string) => {
+    const forms = formsOf(await asMember(`/story/${trackStory.id}`, acceptLanguage));
+    return {
+      priority: forms.find((f) => f.includes('name="priority"')) ?? "",
+      comment: forms.find((f) => f.includes('name="body"')) ?? "",
+      withdraw: forms.find((f) => f.includes('name="storyId"') && !f.includes('name="body"') && !f.includes('name="priority"')) ?? "",
+    };
+  };
+  const flagForm = async (acceptLanguage?: string) =>
+    formsOf(await asOwner("/queue", acceptLanguage)).find((f) => f.includes(`id="reason-${trackStory.id}"`)) ?? "";
+  const toldBy = async (b: Browser, path: string, form: string, values: Record<string, string>, acceptLanguage?: string) => {
+    const res = await b.submit(`${APP}${path}`, form, values, acceptLanguage ? { "accept-language": acceptLanguage } : {});
+    const at = new URL(res.headers.get("location") ?? "/", APP);
+    return { status: res.status, at, said: at.searchParams.get("toast") ?? at.searchParams.get("error") };
+  };
+  /** The four a member and the owner can be told without changing anything. */
+  const actionsSay = async (acceptLanguage?: string) => {
+    const forms = await ticketForms(acceptLanguage);
+    const unchanged = await toldBy(member, `/story/${trackStory.id}`, forms.priority, { priority: "medium" }, acceptLanguage);
+    const empty = await toldBy(member, `/story/${trackStory.id}`, forms.comment, { body: "  " }, acceptLanguage);
+    await db.story.update({ where: { id: trackStory.id }, data: { status: "Printing" } });
+    const started = await toldBy(member, `/story/${trackStory.id}`, forms.withdraw, {}, acceptLanguage);
+    await db.story.update({ where: { id: trackStory.id }, data: { status: "Requested" } });
+    const flag = await toldBy(ownerIn, "/queue", await flagForm(acceptLanguage), { reason: "x" }, acceptLanguage);
+    return [
+      ["a priority set to what it was", unchanged, "story.toast.priorityAlready", { to: "medium" }, `/story/${trackStory.id}`],
+      ["an empty comment", empty, "problems.story.saySomething", {}, `/story/${trackStory.id}`],
+      ["withdrawing a ticket already printing", started, "problems.story.alreadyStarted",
+       { ref: trackRef, status: "printing", owner: printer }, `/story/${trackStory.id}`],
+      ["the owner's flag with no reason to speak of", flag, "problems.story.reasonTooShort", {}, "/queue"],
+    ] as Array<[string, Awaited<ReturnType<typeof toldBy>>, string, Record<string, string>, string]>;
+  };
+  const ENGLISH_SAID = [
+    "Already medium priority.", "Say something first.", `${trackRef} is already printing — ask ${printer} instead.`,
+    "Say what is wrong with it — that is the whole point of a flag.",
+  ];
+  const englishActions = await actionsSay();
+  englishActions.forEach(([what, told, key, values, path], i) => {
+    check(`${what}: the action says it in English, word for word`,
+          told.status >= 300 && told.status < 400 && told.at.pathname === path && told.said === ENGLISH_SAID[i] && enSaid(key, values) === told.said,
+          `${told.status} ${told.at.pathname} "${told.said}"`);
+  });
+  const shown = visibleText(await (await member.go(englishActions[0]![1].at.toString())).text());
+  check("and the page it lands on shows it", shown.includes("Already medium priority."), shown.slice(0, 200));
   // Two items in her Activity menu, for the times the header writes beside
   // them: one from three hours ago, one from just now. The menu opens on the
   // client, so the strings are in the page's payload rather than its text.
@@ -1073,6 +1242,33 @@ async function main() {
       check(`[${code}] …and its source carries none of the pass's or the owner's words in it (${lookedFor.length} looked for)`,
             lookedFor.length >= 10 && leaks.length === 0, leaks.map((k) => `${k} "${words(code, k)}"`).join(", "));
     }
+    // What the track says back, in it: each action's toast or refusal is the
+    // catalogue's sentence in her language (the owner's, in his browser's),
+    // read from the file; the API's refusals are said in it by the form's own
+    // code; and the form was sent the words to say them with.
+    const saidHere = saidIn(code);
+    for (const [what, told, key, values] of await actionsSay(code)) {
+      const expected = saidHere(key, values);
+      check(`[${code}] ${what}: the action says it in it — "${expected}"`, told.said === expected, `"${told.said}"`);
+    }
+    const refusalsDiffer = API_REFUSALS.filter(([, body]) =>
+      formSays(code, body) !== saidHere(body.errorKey as string, body.errorValues as never));
+    check(`[${code}] the API's refusals, said by the form's code, are its sentences in it (${API_REFUSALS.length})`,
+          refusalsDiffer.length === 0,
+          refusalsDiffer.map(([what, body]) => `${what}: "${formSays(code, body)}"`).join(" | "));
+    const formPage = trackPages[2]![1];
+    const SENT_REFUSALS = ["problems.wish.productionRun", "problems.upload.rejected.empty", "problems.requeue.offShelf",
+                           "problems.api.ourEnd", "problems.import.printables.unreachable"];
+    const ownOrEnglish = (k: string) => {
+      const own = at(catalogue(code), k);
+      return typeof own === "string" && own !== "" ? own : (at(catalogue("en"), k) as string);
+    };
+    const unsent = SENT_REFUSALS.filter((k) => !handed(formPage, ownOrEnglish(k)));
+    check(`[${code}] and the request form is sent the words it says them with`, unsent.length === 0, unsent.join(", "));
+    const sentTexts = new Set(PROBLEM_GROUPS.filter((g) => g !== "story").flatMap((g) => leavesOf(`problems.${g}`)).map(ownOrEnglish));
+    const kept = leavesOf("problems.story")
+      .filter((k) => readable(code, k) && !sentTexts.has(ownOrEnglish(k)) && handed(formPage, ownOrEnglish(k)));
+    check(`[${code}] …but none of a ticket's, which only a server action says`, kept.length === 0, kept.join(", "));
     const passMissing = missingWords(code, visibleText(ownerPage), [
       "queue.kicker", "queue.waitingOnYou", "queue.rest", "ownerControls.accept", "ownerControls.decline",
       "ticket.priority.medium",

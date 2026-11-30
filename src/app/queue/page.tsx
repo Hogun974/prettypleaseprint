@@ -28,8 +28,8 @@ export const dynamic = "force-dynamic";
  * whether this route exists. Its words (`queue` in messages/) are owner-only
  * for the same reason, and are read here on the server; nothing on this page
  * is a client component that would need them sent. What an action reports
- * back through the address (`toast`, `error`) is still the English sentence
- * the action wrote.
+ * back through the address (`toast`, `error`) is shown as it came: the action
+ * already wrote it in the reader's language.
  */
 export default async function QueuePage({
   searchParams,

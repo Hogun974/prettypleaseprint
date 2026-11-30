@@ -457,6 +457,16 @@
       "now": "en cours",
       "cleared": "fait",
       "waiting": "à venir"
+    },
+    "toast": {
+      "advanced": "« {title} » → {status} · on a prévenu {name}",
+      "declined": "Refusé · on a prévenu {name}",
+      "flagged": "Signalé · on a prévenu {name}",
+      "flagCleared": "Signalement levé · on a prévenu {name}",
+      "withdrawn": "{ref} retiré.",
+      "priorityAlready": "{to, select, high {Déjà en priorité haute.} medium {Déjà en priorité normale.} low {Déjà en priorité basse.} other {Déjà en priorité {to}.}}",
+      "priorityChanged": "{to, select, high {Priorité → haute.} medium {Priorité → normale.} low {Priorité → basse.} other {Priorité → {to}.}}",
+      "commentSent": "Envoyé"
     }
   },
   "ownerControls": {
@@ -603,6 +613,99 @@
       "send": "L’envoyer à {owner}",
       "cancel": "Annuler",
       "pickFile": "Choisissez un fichier pour continuer."
+    }
+  },
+  "problems": {
+    "story": {
+      "notATicket": "Ce n’est pas un ticket.",
+      "ownerOnlySeesPeople": "Seule la personne qui s’occupe de l’imprimante voit qui a envoyé quoi.",
+      "gone": "Ce ticket n’existe plus.",
+      "ownerOnlyMoves": "Seule la personne qui s’occupe de l’imprimante fait avancer un ticket.",
+      "endOfLine": "{status, select, Done {Terminé : c’est le terminus.} Declined {Refusé : c’est le terminus.} other {{status} : c’est le terminus.}}",
+      "notFlagged": "Ce ticket n’est pas signalé.",
+      "withdrawNotYours": "Seule la personne qui l’a demandé peut le retirer.",
+      "alreadyStarted": "{ref} {status, select, printing {est déjà en impression} delivery {est déjà imprimé} done {est déjà terminé} other {est déjà {status}}} — voyez plutôt avec {owner}.",
+      "notAPriority": "Ce n’est pas une priorité.",
+      "reprioritiseNotYours": "Seule la personne qui l’a demandé, ou celle qui s’occupe de l’imprimante, peut en changer la priorité.",
+      "nothingToPrioritise": "{ref} est {status, select, done {terminé} declined {refusé} other {{status}}} — il n’y a plus rien à prioriser.",
+      "cannotDecline": "Impossible de refuser un ticket déjà {status, select, Accepted {accepté} Printing {en impression} Delivery {à remettre} Done {terminé} Declined {refusé} other {{status}}}.",
+      "notAStep": "{from, select, Requested {Demandé} Accepted {Accepté} Printing {En impression} Delivery {À remettre} Done {Terminé} Declined {Refusé} other {{from}}} → {to, select, Requested {demandé} Accepted {accepté} Printing {en impression} Delivery {à remettre} Done {terminé} Declined {refusé} other {{to}}} : ce n’est pas une étape du parcours.",
+      "reasonTooShort": "Dites ce qui ne va pas — c’est tout l’intérêt d’un signalement.",
+      "reasonTooLong": "Une raison courte, s’il vous plaît.",
+      "giveReason": "Donnez une raison.",
+      "saySomething": "Dites d’abord quelque chose.",
+      "commentTooLong": "C’est plus long qu’un commentaire ne devrait l’être.",
+      "checkAgain": "Vérifiez encore."
+    },
+    "requeue": {
+      "gone": "Ce ticket n’existe plus.",
+      "notYours": "Seule la personne qui l’a demandé peut le réimprimer.",
+      "offShelf": "{material} en {colour} n’est plus en rayon — choisissez parmi ce qui l’est.",
+      "tipGone": "« {tip} » n’est plus à la carte — choisissez-en un dans la liste.",
+      "copyFailed": "Le fichier n’a pas pu être copié. Réessayez dans un instant.",
+      "checkForm": "Vérifiez le formulaire."
+    },
+    "wish": {
+      "wholePrints": "Des exemplaires entiers seulement.",
+      "atLeastOne": "Au moins un.",
+      "productionRun": "Plus de 24, c’est de la production en série — demandez d’abord à la personne qui s’occupe de l’imprimante.",
+      "titleTooLong": "Gardez le titre sous les 120 caractères.",
+      "pickMaterial": "Choisissez une matière.",
+      "pickColour": "Choisissez une couleur.",
+      "notAPriority": "Ce n’est pas une priorité.",
+      "pickTip": "Choisissez le pourboire.",
+      "tipTooLong": "Ce pourboire est étrangement long.",
+      "noteTooLong": "Cette note est bien longue.",
+      "settingsTooLong": "Ces réglages d’impression sont bien longs.",
+      "modelPageTooLong": "Le lien vers la page du modèle est très long.",
+      "modelPageInvalid": "Le lien vers la page du modèle n’est pas valable.",
+      "modelPageHttps": "Le lien vers la page du modèle doit utiliser https.",
+      "modelPageCredentials": "Le lien vers la page du modèle ne doit contenir ni nom d’utilisateur ni mot de passe."
+    },
+    "upload": {
+      "signIn": "Connectez-vous d’abord.",
+      "notIntact": "L’envoi n’est pas arrivé entier. Réessayez.",
+      "noFile": "Aucun fichier n’était joint.",
+      "busy": "Trop d’envois en même temps — patientez un instant et renvoyez-le.",
+      "notSaved": "La demande n’a pas pu être enregistrée. Réessayez.",
+      "notStored": "Le fichier n’a pas pu être stocké. Réessayez dans un instant.",
+      "combinationGone": "Cette combinaison de matière et de couleur n’est plus disponible.",
+      "tipNotOnOffer": "Ce n’est pas un pourboire proposé — choisissez-en un dans la liste.",
+      "checkForm": "Vérifiez le formulaire.",
+      "rejected": {
+        "empty": "Ce fichier est vide.",
+        "too_large": "Ce fichier dépasse {limit}.",
+        "bad_extension": "Seuls les fichiers .stl et .3mf s’impriment ici.",
+        "not_a_model": "Ce n’est ni un STL ni un 3MF à l’intérieur, quel que soit son nom.",
+        "corrupt": "Ce fichier est abîmé — il n’a pas pu être lu jusqu’au bout.",
+        "no_geometry": "Ce fichier ne contient aucune géométrie."
+      }
+    },
+    "api": {
+      "signIn": "Connectez-vous d’abord.",
+      "ourEnd": "Quelque chose a coincé de notre côté."
+    },
+    "import": {
+      "off": "L’import par lien n’est pas activé sur cette instance.",
+      "noModel": "Printables n’a aucun modèle à cette adresse.",
+      "notALink": "Ce n’est pas un lien vers un modèle sur {sources}.",
+      "whichFile": "Indiquez quel fichier importer.",
+      "notThatFile": "Ce fichier ne fait pas partie des fichiers imprimables de ce modèle.",
+      "tooLarge": "Ce fichier fait {size} — la limite est de {limit}.",
+      "printables": {
+        "unreachable": "Printables est injoignable d’ici. Téléchargez le fichier et déposez-le ici à la place.",
+        "status": "Printables a répondu {status}. Téléchargez le fichier et déposez-le ici à la place.",
+        "unreadable": "Printables a envoyé une réponse que cette application ne sait pas lire. Téléchargez le fichier et déposez-le ici à la place.",
+        "changed": "Printables a répondu sous une forme inconnue — son API a peut-être changé. Téléchargez le fichier et déposez-le ici à la place.",
+        "otherModel": "Printables a répondu au sujet d’un autre modèle. Téléchargez le fichier et déposez-le ici à la place.",
+        "refused": "Printables n’a pas voulu fournir ce fichier. Téléchargez le fichier et déposez-le ici à la place.",
+        "badLink": "Printables a donné un lien de téléchargement qui n’est pas une adresse. Téléchargez le fichier et déposez-le ici à la place.",
+        "badHost": "Printables a renvoyé vers une adresse que cette application ne contacte pas. Téléchargez le fichier et déposez-le ici à la place.",
+        "notDelivered": "Printables n’a pas livré le fichier. Téléchargez le fichier et déposez-le ici à la place.",
+        "statusFile": "Printables a répondu {status} pour le fichier. Téléchargez le fichier et déposez-le ici à la place.",
+        "incomplete": "Printables n’a pas livré le fichier en entier. Téléchargez le fichier et déposez-le ici à la place.",
+        "oversized": "Printables a envoyé plus que le fichier annoncé. Téléchargez le fichier et déposez-le ici à la place."
+      }
     }
   }
 }

@@ -38,8 +38,8 @@ export const dynamic = "force-dynamic";
  * viewer is the one client component, and gets the `story` group and nothing
  * else (src/i18n/client-groups.ts): the owner's controls below are a server
  * component, so a member's copy of this page carries none of their words.
- * What an action reports back through the address (`toast`, `error`) is the
- * English sentence the action wrote, and stays so until the actions move.
+ * What an action reports back through the address (`toast`, `error`) is
+ * shown as it came: the action already wrote it in the reader's language.
  */
 export default async function StoryPage({
   params,

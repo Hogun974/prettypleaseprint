@@ -38,7 +38,11 @@ waiter would say, where one exists.
 | The backlog (the rail's title) | **Le carnet de commandes** | The order book a kitchen keeps; *l’arriéré* would say it is late. |
 | the printer (an owner's line in a conversation) | **aux fourneaux** | At the stove: the cook's place, said of the person, not the machine. |
 | On offer / offers a tip | **Pourboire / pourboire :** | The same word as *Pourboires* in the owner's menu. |
-| not on offer any more | **n’est plus à la carte** | |
+| not on offer any more | **n’est plus à la carte** | The same in a refusal: « {tip} » n’est plus à la carte. |
+| not on the shelf any more (a material and colour) | **n’est plus en rayon** | |
+| a production run (more than 24 prints) | **de la production en série** | |
+| flag (a ticket) / flagged / the flag cleared | **signaler / signalé / signalement levé** | |
+| … notified (a toast to the owner) | **on a prévenu …** | “Refusé · on a prévenu Ayla”: who was told, not a passive. |
 | Print again / Same again? | **Réimprimer / On remet ça ?** | |
 | slicer | **trancheur** | The product keeps its name: *Ouvrir dans PrusaSlicer*. |
 | a file's size | **640 o, 1,2 Ko, 3,4 Mo** | Decimal comma, a no-break space before the unit (`units.bytes`). |

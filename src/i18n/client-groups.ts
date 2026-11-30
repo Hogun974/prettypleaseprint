@@ -19,7 +19,10 @@
  *
  * The print-request track sends two. `upload` is the request form — on
  * /upload and on "Print again" (/story/[id]/again) — with the priority names
- * it offers and the units it writes a file's size in. `story` is the 3D
+ * it offers, the units it writes a file's size in, and the API's refusals it
+ * can be told (`problems.…`: the API sends a key beside its English sentence,
+ * src/i18n/refusal.ts). Not `problems.story`, whose refusals only a server
+ * action says, on the server, and some of them only to the owner. `story` is the 3D
  * viewer on a ticket, sent only where a model previews — a model too large
  * for it gets a server component instead (`modelTooLarge`), so its words are
  * not in every ticket's source. Nothing the printer owner alone
@@ -39,6 +42,9 @@ export const CLIENT_GROUPS = {
   signin: ["signin.form", "waysIn"],
   invite: ["waysIn"],
   reauth: ["waysIn"],
-  upload: ["upload.form", "ticket.priority", "units.bytes"],
+  upload: [
+    "upload.form", "ticket.priority", "units.bytes",
+    "problems.upload", "problems.wish", "problems.requeue", "problems.api", "problems.import",
+  ],
   story: ["viewer"],
 } as const;

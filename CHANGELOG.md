@@ -16,6 +16,17 @@ Notable changes. Every entry names a released version; deployments pin
 
 ### Changed
 
+- **What the print-request track says back is in the reader's language**
+  (#103). Withdrawing a ticket, moving it along, flagging it, changing its
+  priority or commenting now redirects with its toast or its refusal written
+  in the language of whoever pressed the button, and the request form and
+  "Print again" say the server's refusals in it too, a link import's
+  included. The JSON API is still English: beside `error` it now sends the
+  key of the same sentence (`errorKey`, and `errorValues` when it takes any),
+  documented in the OpenAPI `Error` schema, and a client that reads only
+  `error` sees exactly what it did before. English is unchanged, word for
+  word.
+
 - **Diner after hours, a dark theme** (#105). The same diner at night: a dark
   walnut counter, the neon still lit, the header's band still the darkest
   thing on the page. Each person picks on their profile — the instance's

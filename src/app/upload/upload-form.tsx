@@ -23,6 +23,7 @@ import {
 /** One owner-managed tip option, passed from the server (see upload/page.tsx). */
 type Benefit = { label: string; preferred: boolean };
 import { SOURCE_LABEL, identifySource, type ImportSource } from "@/lib/import-source";
+import { sayRefusal, type Refusal } from "@/i18n/refusal";
 import { Button, Label, Notice } from "@/components/ui";
 import { ColorSwatch } from "@/components/color-swatch";
 
@@ -130,16 +131,25 @@ export function UploadForm({
   importSources?: ImportSource[];
 }) {
   // The words come from the `upload` group the page sends (CLIENT_GROUPS in
-  // src/i18n/client-groups.ts): the form's own, the priority names, and the
-  // units a size is written in. A refusal from the server is shown as the
-  // server wrote it — the API answers in English, and saying its refusals in
-  // the reader's language is a change to the API, not to this form.
+  // src/i18n/client-groups.ts): the form's own, the priority names, the
+  // units a size is written in, and the server's refusals. The API answers
+  // in English and sends the key of its sentence beside it; the form says
+  // that key, from the groups under `problems` its keys fall in.
   const t = useTranslations("upload.form");
   const priorityName = useTranslations("ticket.priority");
   const units = useTranslations("units.bytes");
+  const said = {
+    upload: useTranslations("problems.upload"),
+    wish: useTranslations("problems.wish"),
+    requeue: useTranslations("problems.requeue"),
+    api: useTranslations("problems.api"),
+    import: useTranslations("problems.import"),
+  };
   const locale = useLocale();
   // In English, exactly what formatBytes always wrote (src/lib/upload-limits.ts).
   const bytes = (n: number) => formatBytes(n, { locale, say: (unit, size) => units(unit, { size }) });
+  /** A refusal from the server, in the reader's language (src/i18n/refusal.ts). */
+  const refusal = (body: Refusal, fallback: string) => sayRefusal(body, fallback, said, bytes);
   // Default to a preferred benefit if the owner has marked one, else the first
   // on the list, else empty (the list is seeded, so empty is only a safety net).
   const preferredLabels = benefits.filter((b) => b.preferred).map((b) => b.label);
@@ -253,7 +263,7 @@ export function UploadForm({
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setLinked({ kind: "idle" });
-        return setPhase({ kind: "error", message: body.error ?? t("failed") });
+        return setPhase({ kind: "error", message: refusal(body, t("failed")) });
       }
       const listing = body as Listing;
       // A model with exactly one printable file needs no choosing.
@@ -288,7 +298,7 @@ export function UploadForm({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return setPhase({ kind: "error", message: body.error ?? t("failed") });
+        return setPhase({ kind: "error", message: refusal(body, t("failed")) });
       }
       const id: number | null = body.story?.id ?? null;
       router.push(id === null ? "/board" : `/story/${id}?sent=1`);
@@ -318,7 +328,7 @@ export function UploadForm({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return setPhase({ kind: "error", message: body.error ?? t("failed") });
+        return setPhase({ kind: "error", message: refusal(body, t("failed")) });
       }
       const id: number | null = body.story?.id ?? null;
       router.push(id === null ? "/board" : `/story/${id}?sent=1`);
@@ -376,7 +386,7 @@ export function UploadForm({
       }
       let message = t("failed");
       try {
-        message = JSON.parse(xhr.responseText).error ?? message;
+        message = refusal(JSON.parse(xhr.responseText) as Refusal, message);
       } catch {
         /* a non-JSON error body is not worth surfacing verbatim */
       }
