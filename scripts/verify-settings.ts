@@ -494,7 +494,7 @@ function theRule() {
   } finally {
     console.warn = realThemeWarn;
   }
-  for (const forged of ["neon", "glass", "After-Hours", " auto", BUILT_IN_THEME, ""]) {
+  for (const forged of ["neon", "marble", "After-Hours", " auto", BUILT_IN_THEME, ""]) {
     check(`the form refuses ${JSON.stringify(forged)} as a theme to store`, !SettingsInput.safeParse({ defaultTheme: forged }).success);
   }
 }

@@ -1292,7 +1292,7 @@ async function main() {
   check("the instance's default stores no choice, and her pages follow it again",
         unchosen.status >= 300 && unchosen.status < 400 && (await storedTheme()) === null && (await drawnIn()) === house);
 
-  for (const forged of ["neon", "glass", "After-Hours", " auto", "__proto__"]) {
+  for (const forged of ["neon", "marble", "After-Hours", " auto", "__proto__"]) {
     const refusedSave = await member.submit(`${APP}/me`, themePickerOf(await mePage()), { theme: forged });
     check(`a posted theme "${forged}", which the page never offered, is refused and nothing is saved`,
           (refusedSave.headers.get("location") ?? "").includes("theme=refused") && (await storedTheme()) === null,
