@@ -6,6 +6,19 @@
 [![Stars](https://img.shields.io/github/stars/danileau/prettypleaseprint?style=flat)](https://github.com/danileau/prettypleaseprint/stargazers)
 [![Forks](https://img.shields.io/github/forks/danileau/prettypleaseprint?style=flat)](https://github.com/danileau/prettypleaseprint/network/members)
 
+> **This is a modified version.** [Hogun974/prettypleaseprint](https://github.com/Hogun974/prettypleaseprint),
+> modified by Hogun974 from 28 October 2026 onwards, from
+> [danileau/prettypleaseprint](https://github.com/danileau/prettypleaseprint).
+> Since 30 November 2026 it is rebuilt on upstream's v0.5.0 (`a0d9533`,
+> 29 November 2026), with this fork's changes carried over on top. What
+> changed and when is in the git history and under *Unreleased* in the
+> [CHANGELOG](CHANGELOG.md): the whole app in the reader's language, with
+> French; notifications said in each reader's language; the slicer and the
+> theme each person picks; the "after hours" and "glass" themes; and a
+> catalogue that can follow a spool inventory. The "glass" theme and the
+> catalogue sync exist only in this fork. It is distributed under the same
+> licence, [AGPL-3.0-or-later](LICENSE).
+
 **Invite-only 3D print requests for a small office.** One person owns the
 printer. Everyone else uploads a model, says what they are hoping for, and
 follows it through the print stages on a board — instead of asking in a
