@@ -131,6 +131,8 @@ jobs:
           cp .env.docker.example .env.docker
           {
             echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)"
+            # verify:catalog-sync calls the sync route with the token this hashes.
+            echo "CATALOG_SYNC_TOKEN_HASH=$(printf %s ci-catalog-sync | sha256sum | cut -d" " -f1)"
             echo "DB_PASSWORD=$(openssl rand -hex 24)"
             echo "ADMIN_EMAIL=ci-admin@example.test"
             echo "ADMIN_NAME=Ruben Haas"
@@ -189,6 +191,11 @@ jobs:
       # upload choices, authoritative validation, and historical snapshots.
       - name: Materials and colours, owner-managed
         run: npm run verify:catalog
+      # FORK: the catalogue following a spool inventory: the token, the
+      # refusals, a dry run, the changes applied and audited as the owner,
+      # and a rerun that changes nothing.
+      - name: Catalogue sync from a spool inventory
+        run: npm run verify:catalog-sync
       # The owner's settings page: the environment wins and locks its field
       # (this stack pins PASSKEY_RP_NAME, so that is the locked one; import
       # and the mail name go through the settings row), a save needs a fresh

@@ -122,7 +122,7 @@ PORTS="${PPP_FULLTEST_PORTS:-3000 5432 1025 8025 4010 4020}"
 # In CI's order (the `verify` job of .github/workflows/ci.yml). A test pins
 # this list to that file, because the hand-rolled predecessor of this script
 # had quietly lost verify:catalog.
-SUITES="verify:auth verify:sso verify:upload verify:import verify:queue verify:frr verify:benefits verify:catalog verify:settings verify:api verify:passkey probe:security"
+SUITES="verify:auth verify:sso verify:upload verify:import verify:queue verify:frr verify:benefits verify:catalog verify:catalog-sync verify:settings verify:api verify:passkey probe:security"
 
 ENV_FILES=".env .env.backup .env.docker"
 
@@ -516,6 +516,8 @@ rm -f $ENV_FILES
 {
   cat .env.docker.example
   echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)"
+  # verify:catalog-sync calls the sync route with the token this hashes.
+  echo "CATALOG_SYNC_TOKEN_HASH=$(printf %s ci-catalog-sync | sha256sum | cut -d" " -f1)"
   echo "DB_PASSWORD=$(openssl rand -hex 24)"
   echo "ADMIN_EMAIL=ci-admin@example.test"
   echo "ADMIN_NAME=Ruben Haas"
