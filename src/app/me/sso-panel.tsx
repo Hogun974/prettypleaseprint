@@ -17,6 +17,8 @@ export async function SsoPanel({ userId, email, status }: { userId: string; emai
   if (!sso) return null;
   const t = await getTranslations("me.sso");
   const waysIn = await getTranslations("waysIn");
+  const said = await getTranslations("auth.notice");
+  const labels = { good: said("good"), warn: said("holdOn"), info: said("note") };
   const name = sso.name ?? waysIn("sso.defaultName");
   const local = authMethods().local;
   // Through the provider configured now: a link from before `OIDC_ISSUER`
@@ -40,7 +42,7 @@ export async function SsoPanel({ userId, email, status }: { userId: string; emai
       <Kicker>{t("kicker")}</Kicker>
       {notice && (
         <div className="mb-[13.2px]">
-          <Notice tone={notice.tone}>{notice.text}</Notice>
+          <Notice tone={notice.tone} label={labels[notice.tone]}>{notice.text}</Notice>
         </div>
       )}
       {connected ? (

@@ -25,6 +25,12 @@ waiter would say, where one exists.
 | Members only · ask at the counter | **Réservé aux habitués · demandez au comptoir** | |
 | What’ll it be? | **Qu’est-ce que je vous sers ?** | |
 | Your table is ready / Claim your seat | **Votre table est prête / Prendre place** | |
+| You’re in (after registering) | **Vous êtes des nôtres** | |
+| New key, cut fresh (set-password) | **Une clé toute neuve** | |
+| One more time, please / Is that still you? | **Encore une fois, s’il vous plaît / C’est toujours vous ?** | |
+| Note / Hold on / Good (a notice's first word) | **À noter / Un instant / C’est bon** | Set in capitals, as in English. |
+| Behind the counter / At the counter (`/me`) | **Derrière le comptoir / Au comptoir** | The owner, and a member. |
+| On the line (the About page's contributors) | **La brigade** | The kitchen's crew. |
 | Out the door (Mail kicker) | **À emporter** | Takeaway: what leaves the diner by the door. |
 | whoever owns the printer | **la personne qui s’occupe de l’imprimante** | Neutral, no agreement; *le propriétaire* sounds like a landlord. |
 | Printer owner / Invited member (role labels) | **Propriétaire de l’imprimante / Membre invité** | Labels, so plain. |

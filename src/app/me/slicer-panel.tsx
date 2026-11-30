@@ -38,7 +38,7 @@ export async function SlicerPanel({
   instanceDefault: SlicerId;
   status?: string;
 }) {
-  const t = await getTranslations("me.slicer");
+  const [t, notice] = await Promise.all([getTranslations("me.slicer"), getTranslations("auth.notice")]);
   const current = isSlicer(preference) ? preference : "";
   const named = (id: SlicerId) => slicerName(id) ?? t("other");
   const mono = (chunks: React.ReactNode) => <span className="font-mono">{chunks}</span>;
@@ -54,7 +54,7 @@ export async function SlicerPanel({
       </h2>
       {status === "refused" && (
         <div className="mb-[13.2px]">
-          <Notice tone="warn">{t("refused")}</Notice>
+          <Notice tone="warn" label={notice("holdOn")}>{t("refused")}</Notice>
         </div>
       )}
       <p className="m-0 mb-[13.2px] text-[15px] leading-[1.5] text-ink-2">{t.rich("lead", { mono })}</p>

@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
+
 import { requireUser } from "@/lib/authz";
 import { sourceUrl } from "@/lib/runtime";
 import { CONTRIBUTORS, type Contributor } from "@/lib/contributors";
@@ -16,16 +18,29 @@ export const dynamic = "force-dynamic";
  * generates from main's history — not from git at render time, because the
  * container has no `.git` to read. Text links only, no avatars: the CSP's
  * `img-src` refuses github.com, and it should.
+ *
+ * A server component throughout, so its words are read here (`about` in
+ * messages/) and none of them is sent to the browser as a client group.
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function month(since: string): string {
+/**
+ * "Nov 2026" / "nov. 2026": the month of a `YYYY-MM`, in the reader's
+ * language. English keeps its own table, so it reads exactly as it did
+ * whatever the runtime's month names are. Another language gets
+ * `Intl.DateTimeFormat`'s, in UTC: a calendar month, not an instant, so the
+ * server's time zone must not move the first of November into October.
+ */
+function month(since: string, locale: string): string {
   const [y, m] = since.split("-");
-  return `${MONTHS[Number(m) - 1] ?? "?"} ${y}`;
+  if (locale === "en") return `${MONTHS[Number(m) - 1] ?? "?"} ${y}`;
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
+  if (Number.isNaN(date.getTime())) return since;
+  return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-function Person({ person }: { person: Contributor }) {
+function Person({ person, since }: { person: Contributor; since: string }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-[13.2px] gap-y-[4px] border-b-2 border-dashed border-rule p-[15px] last:border-b-0">
       <a
@@ -38,7 +53,7 @@ function Person({ person }: { person: Contributor }) {
       </a>
       {person.name && <span className="text-[15.5px] text-ink-2">{person.name}</span>}
       <span className="ml-auto font-mono text-[11px] uppercase tracking-[0.05em] text-ink-3">
-        since {month(person.since)}
+        {since}
       </span>
     </li>
   );
@@ -47,70 +62,71 @@ function Person({ person }: { person: Contributor }) {
 export default async function AboutPage() {
   const user = await requireUser("/about");
   const source = sourceUrl();
+  const [t, locale] = await Promise.all([getTranslations("about"), getLocale()]);
 
   const maintainers = CONTRIBUTORS.filter((c) => c.role === "maintainer");
   const contributors = CONTRIBUTORS.filter((c) => c.role === "contributor");
+  const person = (p: Contributor) => (
+    <Person key={p.login} person={p} since={t("since", { month: month(p.since, locale) })} />
+  );
 
   return (
     <>
       <AppHeader user={user} active="/about" />
 
       <main className="mx-auto w-full max-w-[860px] px-[26.4px] pb-[80px] pt-[35.2px]">
-        <Kicker>About the place</Kicker>
+        <Kicker>{t("kicker")}</Kicker>
         <h1 className="m-0 mb-[13.2px] text-[38px] leading-[1.05] text-ink">
           Pretty Please Print
         </h1>
         <p className="m-0 mb-[13.2px] text-[16.5px] leading-[1.55] text-ink-2 text-pretty">
-          An invite-only counter for the office 3D printer: upload a model, ask
-          nicely, and follow it from the order rail to the pass to your hands.
+          {t("lead")}
         </p>
         <p className="m-0 mb-[35.2px] text-[16.5px] leading-[1.55] text-ink-2 text-pretty">
-          It is free software under the GNU Affero General Public License,
-          version 3 or later. The source this instance runs is at{" "}
-          <a
-            href={source}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-all font-mono text-[14.5px] text-ink underline underline-offset-2 hover:text-cherry-dk"
-          >
-            {source}
-          </a>
-          .
+          {t.rich("licence", {
+            url: source,
+            link: (chunks) => (
+              <a
+                href={source}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all font-mono text-[14.5px] text-ink underline underline-offset-2 hover:text-cherry-dk"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
 
         <h2 className="m-0 mb-[13.2px] font-display text-[26px] text-ink">
-          Who made it
+          {t("whoTitle")}
         </h2>
         <p className="m-0 mb-[17.6px] text-[15.5px] leading-[1.5] text-ink-2 text-pretty">
-          Everyone whose code is in it, by their GitHub name. Thank you.
+          {t("whoLead")}
         </p>
 
         {maintainers.length > 0 && (
           <section className="mb-[26.4px]">
             <h3 className="m-0 mb-[8.8px] font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-ink-3">
-              Behind the counter · maintainer
+              {t("maintainers")}
             </h3>
             <ul className="m-0 list-none overflow-hidden rounded-panel border-[3px] border-ink bg-sun-wash p-0 shadow-stamp">
-              {maintainers.map((p) => (
-                <Person key={p.login} person={p} />
-              ))}
+              {maintainers.map(person)}
             </ul>
           </section>
         )}
 
         <section>
           <h3 className="m-0 mb-[8.8px] font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-ink-3">
-            On the line · contributors
+            {t("contributors")}
           </h3>
           {contributors.length === 0 ? (
             <p className="m-0 rounded-panel border-[3px] border-ink bg-porcelain p-[22px] font-mono text-[12px] uppercase tracking-[0.06em] text-ink-3 shadow-stamp">
-              Nobody else yet — the door is open.
+              {t("nobodyYet")}
             </p>
           ) : (
             <ul className="m-0 list-none overflow-hidden rounded-panel border-[3px] border-ink bg-porcelain p-0 shadow-stamp">
-              {contributors.map((p) => (
-                <Person key={p.login} person={p} />
-              ))}
+              {contributors.map(person)}
             </ul>
           )}
         </section>

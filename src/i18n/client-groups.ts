@@ -29,6 +29,16 @@
  * depends on who is looking (`board.kicker.owner`, `conversation.placeholder.owner`).
  * verify:auth reads a member's rail and ticket for them, in every language.
  *
+ * The ways in send their forms' words: the registration form on an
+ * invitation (`invite.form`), the set-password form (`setPassword.form`),
+ * the "is that still you?" buttons (`reauth.form`) and the passkey offer on
+ * /welcome (`welcome.prompt`), with what they share — the username field's
+ * label and hint (`auth.fields`) and the word a notice opens with
+ * (`auth.notice`). The screens that drive a passkey in the browser also send
+ * Better Auth's refusals by code (`problems.auth.betterAuth`, see
+ * ./better-auth.ts); the refusals a server action returns are said on the
+ * server and arrive as finished sentences.
+ *
  * A client component that asks for a group not listed here would render the
  * key's name. `npm run check:messages` reads every `useTranslations("…")` in a
  * "use client" file and fails when one is not covered, so add the group here
@@ -36,9 +46,11 @@
  */
 export const CLIENT_GROUPS = {
   header: ["header.activity", "header.account", "header.nudge"],
-  signin: ["signin.form", "waysIn"],
-  invite: ["waysIn"],
-  reauth: ["waysIn"],
+  signin: ["signin.form", "waysIn", "auth.notice", "problems.auth.betterAuth"],
+  invite: ["waysIn", "invite.form", "auth.fields", "auth.notice"],
+  reauth: ["waysIn", "reauth.form", "auth.notice", "problems.auth.betterAuth"],
+  setPassword: ["setPassword.form", "auth.fields", "auth.notice"],
+  welcome: ["welcome.prompt", "auth.notice", "problems.auth.betterAuth"],
   upload: ["upload.form", "ticket.priority", "units.bytes"],
   story: ["viewer"],
 } as const;

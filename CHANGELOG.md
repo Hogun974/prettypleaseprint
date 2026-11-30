@@ -16,6 +16,15 @@ Notable changes. Every entry names a released version; deployments pin
 
 ### Changed
 
+- **The ways in, `/me`, the history and About are in the reader's language**
+  (#103). An invitation and its four refusals, setting a password, the welcome
+  page and its passkey offer, "is that still you?", `/me`'s own words, the
+  history, the About page and the footer read their words from `messages/`,
+  with French for all of them. The refusals the registration and
+  set-password forms say back follow the same choice, and so do Better Auth's
+  refusals of a passkey or a breached password, by their code. English is
+  unchanged.
+
 - **Diner after hours, a dark theme** (#105). The same diner at night: a dark
   walnut counter, the neon still lit, the header's band still the darkest
   thing on the page. Each person picks on their profile — the instance's

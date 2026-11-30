@@ -23,9 +23,10 @@ import { setThemeAction } from "./actions";
  * passes over it).
  */
 export async function ThemePanel({ status }: { status?: string }) {
-  const [t, themes, { preferredTheme, settings }] = await Promise.all([
+  const [t, themes, notice, { preferredTheme, settings }] = await Promise.all([
     getTranslations("me.theme"),
     getTranslations("themes"),
+    getTranslations("auth.notice"),
     viewerPreferences(),
   ]);
   const current = isThemeChoice(preferredTheme) ? preferredTheme : "";
@@ -42,7 +43,7 @@ export async function ThemePanel({ status }: { status?: string }) {
       </h2>
       {status === "refused" && (
         <div className="mb-[13.2px]">
-          <Notice tone="warn">{t("refused")}</Notice>
+          <Notice tone="warn" label={notice("holdOn")}>{t("refused")}</Notice>
         </div>
       )}
       <p className="m-0 mb-[13.2px] text-[15px] leading-[1.5] text-ink-2">{t("lead")}</p>

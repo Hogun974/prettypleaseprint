@@ -19,7 +19,7 @@ import { setLanguageAction } from "./actions";
  * (`resolveLocale` passes over it).
  */
 export async function LanguagePanel({ preference, status }: { preference: string | null; status?: string }) {
-  const t = await getTranslations("me.language");
+  const [t, notice] = await Promise.all([getTranslations("me.language"), getTranslations("auth.notice")]);
   const offered = offeredLocales();
   const current = preference && offered.includes(preference) ? preference : "";
 
@@ -34,7 +34,7 @@ export async function LanguagePanel({ preference, status }: { preference: string
       </h2>
       {status === "refused" && (
         <div className="mb-[13.2px]">
-          <Notice tone="warn">{t("refused")}</Notice>
+          <Notice tone="warn" label={notice("holdOn")}>{t("refused")}</Notice>
         </div>
       )}
       <p className="m-0 mb-[13.2px] text-[15px] leading-[1.5] text-ink-2">{t("lead")}</p>
