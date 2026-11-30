@@ -20,8 +20,9 @@ import { Button, Notice } from "@/components/ui";
  * before the browser leaves: the app refusing to start the flow at all.
  *
  * Its words, and the rule's below, are the `waysIn` group, which every screen
- * that renders them sends (src/i18n/client-groups.ts). The label is the
- * screen's own, picked on the server.
+ * that renders them sends (src/i18n/client-groups.ts), with the word its
+ * notice opens with (`auth.notice`). The label is the screen's own, picked
+ * on the server.
  */
 export function SsoButton({
   label,
@@ -41,6 +42,7 @@ export function SsoButton({
   reauth?: boolean;
 }) {
   const t = useTranslations("waysIn.sso");
+  const notice = useTranslations("auth.notice");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,7 +67,7 @@ export function SsoButton({
       <Button type="button" variant={variant} onClick={go} disabled={busy} className="w-full">
         {busy ? t("busy") : label}
       </Button>
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && <Notice tone="warn" label={notice("holdOn")}>{error}</Notice>}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { printerName, requireUser, storyScope } from "@/lib/authz";
 import { storyRef } from "@/lib/scope";
 import { formatBytes } from "@/lib/models";
 import { relativeTime } from "@/lib/catalog";
+import { bytesVoice, relativeTimeVoice } from "@/i18n/server";
 import { AppHeader } from "@/components/app-header";
 import { Kicker, StatusChip } from "@/components/ui";
 import { ColorSwatch } from "@/components/color-swatch";
@@ -42,6 +43,11 @@ const PRINTED: StoryStatus[] = ["Delivery", "Done"];
  * This is also where declined tickets finally surface. They are deliberately
  * off the rail, which left them reachable only by URL; the whole history
  * belongs here, including the parts that did not happen.
+ *
+ * Its words are `account` in messages/, read here on the server. The lines
+ * said differently to the printer owner are `….owner` keys this page picks,
+ * so none of them is in a member's page. What it lists — titles, file names,
+ * materials, the tip offered — is shown as it was written.
  */
 
 type Card = { value: string; label: string; skin: string };
@@ -66,9 +72,16 @@ export default async function ProfilePage({
   // Only worth asking where there is mail to send. Without a transport the
   // switch would be a promise the deployment cannot keep.
   const mail = mailConfigured() ? mine : null;
-  const emailWords = await getTranslations("me.email");
+  const [emailWords, a, ticket, voice, bytes] = await Promise.all([
+    getTranslations("me.email"),
+    getTranslations("account"),
+    getTranslations("ticket"),
+    relativeTimeVoice(),
+    bytesVoice(),
+  ]);
+  const who = isAdmin ? "owner" : "member";
 
-  const [stories, finished, beers, favourite, waiting, bytes] = await Promise.all([
+  const [stories, finished, beers, favourite, waiting, printedBytes] = await Promise.all([
     db.story.findMany({
       where: scope,
       orderBy: { createdAt: "desc" },
@@ -107,20 +120,20 @@ export default async function ProfilePage({
    */
   const cards: Card[] = isAdmin
     ? [
-        { value: String(finished), label: "Printed for the group", skin: "bg-aqua" },
-        { value: String(waiting), label: "Waiting on you", skin: "bg-sun" },
-        { value: formatBytes(bytes._sum.fileSize ?? 0), label: "Geometry off the plate", skin: "bg-cream-2" },
-        { value: String(beers), label: "Beers owed to you", skin: "bg-mint" },
+        { value: String(finished), label: a("cards.owner.printed"), skin: "bg-aqua" },
+        { value: String(waiting), label: a("cards.owner.waiting"), skin: "bg-sun" },
+        { value: formatBytes(printedBytes._sum.fileSize ?? 0, bytes), label: a("cards.owner.geometry"), skin: "bg-cream-2" },
+        { value: String(beers), label: a("cards.owner.beers"), skin: "bg-mint" },
       ]
     : [
-        { value: String(stories.length), label: "Requests made", skin: "bg-aqua" },
+        { value: String(stories.length), label: a("cards.member.requests"), skin: "bg-aqua" },
         {
           value: String(waitingToCollect > 0 ? waitingToCollect : inHand),
-          label: waitingToCollect > 0 ? "Ready to collect" : "In your hands",
+          label: waitingToCollect > 0 ? a("cards.member.readyToCollect") : a("cards.member.inYourHands"),
           skin: waitingToCollect > 0 ? "bg-cherry-wash" : "bg-mint",
         },
-        { value: String(beers), label: `Beers owed to ${owner}`, skin: "bg-sun" },
-        { value: usual, label: "Your usual material", skin: "bg-cream-2" },
+        { value: String(beers), label: a("cards.member.beers", { owner }), skin: "bg-sun" },
+        { value: usual, label: a("cards.member.usualMaterial"), skin: "bg-cream-2" },
       ];
 
   return (
@@ -136,14 +149,12 @@ export default async function ProfilePage({
             {user.initials}
           </span>
           <div>
-            <Kicker>{isAdmin ? "Behind the counter" : "At the counter"}</Kicker>
+            <Kicker>{a(`kicker.${who}`)}</Kicker>
             <h1 className="m-0 mb-[6px] text-[38px] leading-[1] text-ink">
               {user.name}
             </h1>
             <p className="m-0 text-[15.5px] text-ink-2">
-              {isAdmin
-                ? "Owns the printer, sees every ticket"
-                : `Invited by ${owner} · sees only their own tickets`}
+              {a(`role.${who}`, { owner })}
             </p>
           </div>
         </div>
@@ -168,13 +179,13 @@ export default async function ProfilePage({
         </div>
 
         <h2 className="m-0 mb-[13.2px] font-display text-[26px] text-ink">
-          {isAdmin ? "Everything the group has sent you" : "Your orders"}
+          {a(`list.${who}`)}
         </h2>
 
         <div className="overflow-hidden rounded-panel border-[3px] border-ink bg-porcelain shadow-stamp">
           {stories.length === 0 ? (
             <p className="m-0 p-[22px] font-mono text-[12px] uppercase tracking-[0.06em] text-ink-3">
-              {isAdmin ? "Nobody has sent you anything yet." : "No orders yet."}
+              {a(`empty.${who}`)}
             </p>
           ) : (
             stories.map((story, i) => (
@@ -199,13 +210,13 @@ export default async function ProfilePage({
                   <p className="m-0 mt-[3px] font-mono text-[11px] uppercase tracking-[0.04em] text-ink-3">
                     {storyRef(story.id)} · {story.filename}
                     {isAdmin ? ` · ${story.uploader.name}` : ""} ·{" "}
-                    {relativeTime(story.createdAt)}
+                    {relativeTime(story.createdAt, voice)}
                   </p>
                 </div>
-                <StatusChip status={story.status} />
+                <StatusChip status={story.status} label={ticket(`status.${story.status}`)} />
                 {story.flagged && (
                   <span className="rounded-chip border-2 border-ink bg-cherry px-[9px] py-[2px] font-mono text-[10.5px] font-bold uppercase text-ink">
-                    needs a look
+                    {ticket("needsALook")}
                   </span>
                 )}
                 <span className="w-[120px] font-mono text-[11px] uppercase tracking-[0.04em] text-ink-3">
@@ -217,8 +228,7 @@ export default async function ProfilePage({
         </div>
 
         <p className="m-0 mt-[13.2px] font-mono text-[11px] uppercase tracking-[0.05em] text-ink-3">
-          Declined orders are listed here too — the rail only carries what is
-          still moving.
+          {a("declinedToo")}
         </p>
 
         {mail && (

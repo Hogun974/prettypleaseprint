@@ -14,10 +14,8 @@ import { getTranslations } from "next-intl/server";
  * identical to the first. Nothing is created until that form is sent, and the
  * original is left exactly as it was.
  *
- * The ticket's button reads `requeue` in messages/. The compact one is the
- * History view's, and keeps its English until that page moves onto the
- * catalogue: a French button in an English list would be one word translated
- * on a page that is not.
+ * Both buttons read `requeue` in messages/: the ticket's, and the compact one
+ * in the History view's rows.
  */
 export async function RequeueStory({
   storyId,
@@ -31,23 +29,22 @@ export async function RequeueStory({
   compact?: boolean;
 }) {
   const href = `/story/${storyId}/again`;
+  const t = await getTranslations("requeue");
 
   if (compact) {
-    // History's, in English with the rest of that page (see above).
     return (
       <Link
         href={href}
-        aria-label={`Print ${label} again`}
-        title="Opens a fresh request from the same file — no re-upload"
+        aria-label={t("link", { ref: label })}
+        title={t("title")}
         className="stamp inline-flex cursor-pointer items-center gap-[6px] rounded-chip border-[3px] border-ink bg-aqua px-[13.2px] py-[6px] text-[13px] font-bold text-ink hover:bg-sun"
       >
         <span aria-hidden className="font-mono text-[14px] leading-none">↻</span>
-        Print again
+        {t("short")}
       </Link>
     );
   }
 
-  const t = await getTranslations("requeue");
   return (
     <div className="mt-[17.6px]">
       <Link

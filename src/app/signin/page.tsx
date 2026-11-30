@@ -49,6 +49,7 @@ export default async function SignInPage({
   const t = await getTranslations("signin");
   const shell = await getTranslations("authShell");
   const waysIn = await getTranslations("waysIn");
+  const notice = await getTranslations("auth.notice");
 
   const methods = authMethods();
   const sso = oidcConfig();
@@ -69,13 +70,13 @@ export default async function SignInPage({
       {reset && (
         <div className="mb-[22px]">
           {/* Set by /set-password once a new one has been chosen. */}
-          <Notice tone="good">{t("passwordSet")}</Notice>
+          <Notice tone="good" label={notice("good")}>{t("passwordSet")}</Notice>
         </div>
       )}
 
       {error && (
         <div className="mb-[22px]">
-          <Notice tone="warn">
+          <Notice tone="warn" label={notice("holdOn")}>
             {t(`errors.${Object.hasOwn(ERRORS, error) ? ERRORS[error as keyof typeof ERRORS] : "other"}`)}
           </Notice>
         </div>

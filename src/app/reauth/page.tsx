@@ -33,10 +33,12 @@ export default async function ReauthPage({
   const user = await requireUser(`/reauth?next=${encodeURIComponent(target)}`);
   if (await isFreshAuth()) redirect(target);
 
-  // Only what single sign-on adds to this screen reads the catalogue so far;
-  // the rest of it moves when the screen does (docs/i18n.md).
-  const t = await getTranslations("reauth");
-  const waysIn = await getTranslations("waysIn");
+  const [t, waysIn, shell, notice] = await Promise.all([
+    getTranslations("reauth"),
+    getTranslations("waysIn"),
+    getTranslations("authShell"),
+    getTranslations("auth.notice"),
+  ]);
   const methods = authMethods();
   const sso = oidcConfig();
   // The printer owner is never linked by address, so for an owner who has not
@@ -54,9 +56,9 @@ export default async function ReauthPage({
   });
 
   return (
-    <AuthShell>
-      <Kicker>One more time, please</Kicker>
-      <H1>Is that still you?</H1>
+    <AuthShell sign={shell("sign")}>
+      <Kicker>{t("kicker")}</Kicker>
+      <H1>{t("title")}</H1>
       <Lead>
         {methods.local
           ? t("lead")
@@ -68,7 +70,7 @@ export default async function ReauthPage({
           again (`ssoProfile` in src/lib/oidc-flow.ts). */}
       {error && ssoName && (
         <div className="mb-[22px]">
-          <Notice tone="warn">{t("ssoNotConfirmed", { name: ssoName })}</Notice>
+          <Notice tone="warn" label={notice("holdOn")}>{t("ssoNotConfirmed", { name: ssoName })}</Notice>
         </div>
       )}
 

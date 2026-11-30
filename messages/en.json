@@ -95,13 +95,57 @@
     "leadLocal": "Pick a name to go by, a username and a password, and you are in.",
     "leadSso": "Sign in with {name} and you are in.",
     "withSso": "Continue with {name}",
-    "ssoFor": "This invitation is for <strong>{email}</strong>. Sign in there with that address and there is no password to choose here."
+    "ssoFor": "This invitation is for <strong>{email}</strong>. Sign in there with that address and there is no password to choose here.",
+    "kicker": "Your table is ready",
+    "rejected": {
+      "not_found": {
+        "title": "That link means nothing to us",
+        "body": "It may have been mistyped, or the invitation was withdrawn. Ask whoever owns the printer to send a fresh one."
+      },
+      "expired": {
+        "title": "That invitation expired",
+        "body": "Invitations last a week. Ask for another and it will work straight away."
+      },
+      "revoked": {
+        "title": "That invitation was withdrawn",
+        "body": "Whoever sent it has since cancelled it. If that seems wrong, have a word with them."
+      },
+      "already_accepted": {
+        "title": "That invitation has been used",
+        "body": "The account already exists — sign in instead. Invitation links only work once, on purpose."
+      }
+    },
+    "title": "{name} will print things for you",
+    "someone": "Someone",
+    "intro": "Upload an <mono>.stl</mono> or <mono>.3mf</mono>, say what you are hoping for, and it lands on the backlog as a story you can follow.",
+    "notice": "This link registers the account — there is no second email. You are signed in the moment it is created, and the next screen offers a passkey so you can skip the password on this device.",
+    "form": {
+      "email": "Your email",
+      "emailHelp": "The invite is tied to this address and cannot be moved to another.",
+      "name": "What should we call you?",
+      "nameHelp": "Shown on your tickets and in the conversation.",
+      "password": "And a password",
+      "passwordHelp": "At least {min} characters. Length beats punctuation.",
+      "submit": "Create your account",
+      "working": "Setting you up…"
+    }
   },
   "reauth": {
     "lead": "You are about to change who can get in. A password or a passkey confirms it is you at the keyboard and not a browser somebody left open.",
     "leadSso": "You are about to change who can get in. Signing in with {name} again confirms it is you at the keyboard and not a browser somebody left open.",
     "withSso": "Confirm with {name}",
-    "ssoNotConfirmed": "Signing in again with {name} did not confirm it is you: it has to ask you to sign in there again, just now. Try again, or use a passkey or your password if you have one."
+    "ssoNotConfirmed": "Signing in again with {name} did not confirm it is you: it has to ask you to sign in there again, just now. Try again, or use a passkey or your password if you have one.",
+    "kicker": "One more time, please",
+    "title": "Is that still you?",
+    "form": {
+      "withPasskey": "Confirm with a passkey",
+      "passwordFor": "Password for {name}",
+      "checking": "Checking…",
+      "confirm": "Confirm",
+      "passkeyRefused": "That passkey was not accepted. Use your password instead.",
+      "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+      "refused": "That password does not match. Try again."
+    }
   },
   "setPassword": {
     "ssoOnly": {
@@ -109,6 +153,20 @@
       "title": "No passwords here",
       "lead": "This instance signs people in with {name} only, so there is no password to choose. Sign in with the address you were invited as.",
       "toSignin": "Go to sign in →"
+    },
+    "kicker": "New key, cut fresh",
+    "spentTitle": "That link is spent",
+    "spentBody": "Set-password links work once and expire quickly. Ask whoever owns the printer for another — it takes them a moment.",
+    "titleSetUp": "Set yourself up",
+    "titlePick": "Pick a password, {name}",
+    "leadSetUp": "Nobody invited this account, so it has no username yet. Pick one, and a password to go with it.",
+    "leadPick": "This link sets a password and nothing else — you will sign in with it on the next screen. Anything you were signed in on with the old one is signed out.",
+    "notice": "Did not ask for this? Have a word with whoever runs the printer before you use it.",
+    "form": {
+      "newPassword": "New password",
+      "passwordHelp": "At least {min} characters, and not a breached one.",
+      "submit": "Save this password",
+      "working": "Saving…"
     }
   },
   "passwordsOff": {
@@ -504,7 +562,9 @@
   },
   "requeue": {
     "link": "Print {ref} again",
-    "hint": "Opens a fresh request from the same file — no re-upload. You can change the material, colour, quantity and settings first."
+    "hint": "Opens a fresh request from the same file — no re-upload. You can change the material, colour, quantity and settings first.",
+    "short": "Print again",
+    "title": "Opens a fresh request from the same file — no re-upload"
   },
   "download": {
     "link": "Download {ref}",
@@ -613,6 +673,32 @@
       "send": "Send it to {owner}",
       "cancel": "Cancel",
       "pickFile": "Pick a file to continue."
+    }
+  },
+  "auth": {
+    "goSignIn": "Go to sign in →",
+    "notice": {
+      "note": "Note",
+      "holdOn": "Hold on",
+      "good": "Good"
+    },
+    "fields": {
+      "pickUsername": "Pick a username",
+      "usernameHelp": "What you sign in with — letters, digits, - and _"
+    }
+  },
+  "welcome": {
+    "kicker": "You’re in",
+    "title": "Welcome, {name}",
+    "lead": "One last thing worth thirty seconds: save a passkey. It puts your fingerprint, face or device PIN where the password goes, and unlike a password there is nothing to phish, reuse or forget.",
+    "prompt": {
+      "unsupported": "This browser does not do passkeys. Your username and password work everywhere, which is why they are the way in.",
+      "takeMeIn": "Take me in",
+      "done": "Passkey saved. Next time, signing in is a fingerprint or a face — no password to type. It still works if you would rather.",
+      "add": "Add a passkey",
+      "working": "Waiting for your device…",
+      "failed": "That did not complete. You can always add one later.",
+      "notNow": "Not now — keep typing my password"
     }
   },
   "frr": {
@@ -843,6 +929,111 @@
         "incomplete": "Printables did not deliver the whole file. Download the file and upload it here instead.",
         "oversized": "Printables sent more than the file it listed. Download the file and upload it here instead."
       }
+    },
+    "auth": {
+      "nameMissing": "Tell us what to call you.",
+      "usernameShort": "A username needs at least {min} characters.",
+      "usernameLong": "A username can be at most {max} characters.",
+      "usernameRule": "A username is {min}–{max} characters: letters, digits, hyphen or underscore.",
+      "usernameTaken": "Somebody already has that username. Try another.",
+      "usernameNeeded": "Pick a username to sign in with.",
+      "passwordShort": "A password needs at least {min} characters.",
+      "passwordLong": "That password is longer than {max} characters.",
+      "pickDifferent": "Pick a different password.",
+      "linkSpent": "That link has already been used, or it expired. Ask the printer owner for another.",
+      "failed": "That did not go through. Try again.",
+      "failedMoment": "That did not go through. Try again in a moment.",
+      "checkForm": "Check the form.",
+      "betterAuth": {
+        "PASSWORD_COMPROMISED": "That password appears in a known breach. Pick another — length beats cleverness.",
+        "AUTH_CANCELLED": "Auth cancelled",
+        "ERROR_CEREMONY_ABORTED": "Registration cancelled",
+        "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED": "Previously registered",
+        "CHALLENGE_NOT_FOUND": "Challenge not found",
+        "YOU_ARE_NOT_ALLOWED_TO_REGISTER_THIS_PASSKEY": "You are not allowed to register this passkey",
+        "FAILED_TO_VERIFY_REGISTRATION": "Failed to verify registration",
+        "PASSKEY_NOT_FOUND": "Passkey not found",
+        "AUTHENTICATION_FAILED": "Authentication failed",
+        "UNABLE_TO_CREATE_SESSION": "Unable to create session",
+        "USER_NOT_FOUND": "User not found",
+        "SESSION_REQUIRED": "Passkey registration requires an authenticated session",
+        "UNKNOWN_ERROR": "Unknown error"
+      }
     }
+  },
+  "account": {
+    "kicker": {
+      "owner": "Behind the counter",
+      "member": "At the counter"
+    },
+    "role": {
+      "owner": "Owns the printer, sees every ticket",
+      "member": "Invited by {owner} · sees only their own tickets"
+    },
+    "cards": {
+      "owner": {
+        "printed": "Printed for the group",
+        "waiting": "Waiting on you",
+        "geometry": "Geometry off the plate",
+        "beers": "Beers owed to you"
+      },
+      "member": {
+        "requests": "Requests made",
+        "readyToCollect": "Ready to collect",
+        "inYourHands": "In your hands",
+        "beers": "Beers owed to {owner}",
+        "usualMaterial": "Your usual material"
+      }
+    },
+    "list": {
+      "owner": "Everything the group has sent you",
+      "member": "Your orders"
+    },
+    "empty": {
+      "owner": "Nobody has sent you anything yet.",
+      "member": "No orders yet."
+    },
+    "declinedToo": "Declined orders are listed here too — the rail only carries what is still moving."
+  },
+  "history": {
+    "kicker": "History",
+    "title": {
+      "owner": "Everything the group has printed",
+      "member": "Your print history"
+    },
+    "lead": "The jobs that have left the rail — delivered, done, or declined. Found the one you want again? <b>Print again</b> opens a fresh request from the same file, no re-upload.",
+    "status": "Status",
+    "anyStatus": "Any",
+    "material": "Material",
+    "anyMaterial": "Any",
+    "filed": "Filed",
+    "since": {
+      "last30": "Last 30 days",
+      "last90": "Last 90 days",
+      "lastYear": "Last year",
+      "allTime": "All time"
+    },
+    "filter": "Filter",
+    "clear": "Clear",
+    "empty": {
+      "filtered": "Nothing matches those filters.",
+      "owner": "Nothing has finished yet.",
+      "member": "No finished prints yet — they land here once they're delivered, done or declined."
+    }
+  },
+  "about": {
+    "kicker": "About the place",
+    "lead": "An invite-only counter for the office 3D printer: upload a model, ask nicely, and follow it from the order rail to the pass to your hands.",
+    "licence": "It is free software under the GNU Affero General Public License, version 3 or later. The source this instance runs is at <link>{url}</link>.",
+    "whoTitle": "Who made it",
+    "whoLead": "Everyone whose code is in it, by their GitHub name. Thank you.",
+    "maintainers": "Behind the counter · maintainer",
+    "contributors": "On the line · contributors",
+    "nobodyYet": "Nobody else yet — the door is open.",
+    "since": "since {month}"
+  },
+  "sourceLink": {
+    "label": "Source · AGPL-3.0",
+    "about": "About · credits"
   }
 }

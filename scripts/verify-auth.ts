@@ -1770,6 +1770,333 @@ async function main() {
   check("the printer owner has the same picker", themePickerOf(await (await ownerIn.go(`${APP}/me`)).text()) !== "");
 
   // ------------------------------------------------------------------------
+  section("17. the ways in, the account and the reading pages: English word for word, and every file in messages/");
+  // The welcome page and its passkey offer, an invitation (and the four ways
+  // one is refused), set-password, "is that still you?", /me's own words, the
+  // history, the About page and the footer read their words from messages/,
+  // and so do the refusals the registration and set-password forms say back.
+  // English first, as these pages wrote it, names in place; then each file.
+  const said = (code: string, key: string, values: Record<string, string | number> = {}) =>
+    (createTranslator({ locale: code, messages: layOver(code, catalogue(code)) as never }) as unknown as
+      (key: string, values: Record<string, string | number>) => string)(key, values).replace(/\s+/g, " ");
+  const firstName = aylaRow.name.split(" ")[0]!;
+  const signedOut = async (path: string, acceptLanguage?: string) =>
+    (await new Browser().go(`${APP}${path}`, { headers: acceptLanguage ? { "accept-language": acceptLanguage } : {} })).text();
+
+  // Three invitations to look at — one open, one withdrawn, one expired —
+  // and one account nobody invited, for the set-password form that asks for a
+  // username. All gone again at the end of the section.
+  await fetch(`${MAILPIT}/api/v1/messages`, { method: "DELETE" });
+  const LANG_INVITES = ["lang-open@office.example", "lang-revoked@office.example", "lang-expired@office.example"];
+  for (const email of LANG_INVITES) await createInvite({ email, invitedById: admin.id });
+  const [openLink, revokedLink, expiredLink] = await Promise.all(LANG_INVITES.map((e) => mailLink(e, CLAIM_LINK)));
+  if (!openLink || !revokedLink || !expiredLink) throw new Error("no claim links for the language checks");
+  await db.invite.updateMany({ where: { email: LANG_INVITES[1] }, data: { revokedAt: new Date() } });
+  await db.invite.updateMany({ where: { email: LANG_INVITES[2] }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+  const unclaimed = await db.user.create({
+    data: { email: "lang-setup@office.example", name: "Noor Haddad", initials: "NH", role: "client" },
+  });
+  const pathOf = (url: string) => { const u = new URL(url); return u.pathname + u.search; };
+  const setupLink = pathOf(await issuePasswordSetupUrl(unclaimed.id));
+  const pickLink = pathOf(await issuePasswordSetupUrl(aylaRow.id));
+
+  // "Is that still you?" needs a sign-in older than five minutes: hers, in a
+  // browser of its own, aged on its row.
+  await clearRateLimit();
+  const stale = new Browser();
+  await signInWithPassword(stale, APP, "ayla", NEW_PASSWORD);
+  const staleRow = await db.session.findFirst({ where: { userId: aylaRow.id }, orderBy: { createdAt: "desc" } });
+  if (staleRow) await db.session.update({ where: { id: staleRow.id }, data: { createdAt: new Date(Date.now() - 10 * 60_000) } });
+  const reauthPage = async () => (await stale.go(`${APP}/reauth?next=%2Fme`)).text();
+
+  // Her account and history before she has anything, then with two tickets:
+  // one printing and flagged, one done, both filed three hours ago.
+  const emptyMe = await asMember("/me");
+  const emptyHistory = await asMember("/history");
+  const story = (title: string, status: "Printing" | "Done", flagged: boolean) =>
+    db.story.create({
+      data: {
+        title, uploaderId: aylaRow.id, status, flagged,
+        material: "PETG", colorName: "Slate", colorHex: "#4a5d78", tip: "A beer",
+        quantity: 1, filename: "part.stl", fileSize: 1234, mimeType: "model/stl",
+        storageKey: `language-suite-${status.toLowerCase()}`, dims: "10 × 10 × 10 mm",
+        createdAt: new Date(Date.now() - 3 * 3_600_000),
+      },
+    });
+  const printing = await story("Language suite: a hook", "Printing", true);
+  const finished = await story("Language suite: a knob", "Done", false);
+  const doneRef = `PPP-${100 + finished.id}`;
+
+  // The months on /about, as the page wrote them before it read a catalogue.
+  const { CONTRIBUTORS } = await import("../src/lib/contributors");
+  const OLD_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const oldMonth = (since: string) => { const [y, m] = since.split("-"); return `${OLD_MONTHS[Number(m) - 1] ?? "?"} ${y}`; };
+  const monthIn = (code: string, since: string) => {
+    if (code === "en") return oldMonth(since);
+    const [y, m] = since.split("-");
+    return new Intl.DateTimeFormat(code, { month: "short", year: "numeric", timeZone: "UTC" })
+      .format(new Date(Date.UTC(Number(y), Number(m) - 1, 1)));
+  };
+  const maintainers = CONTRIBUTORS.filter((c) => c.role === "maintainer");
+  const contributorsListed = CONTRIBUTORS.filter((c) => c.role === "contributor");
+
+  const ssoOn = ssoName !== undefined;
+  const ENGLISH_ENTRY: Array<[string, () => Promise<string>, string[]]> = [
+    ["the welcome page", () => asMember("/welcome"), [
+      "Open · come on in", "You’re in", `Welcome, ${firstName}`,
+      "One last thing worth thirty seconds: save a passkey. It puts your fingerprint, face or device PIN where the password goes, and unlike a password there is nothing to phish, reuse or forget.",
+      // Drawn before the browser is asked whether it does passkeys.
+      "Note", "This browser does not do passkeys. Your username and password work everywhere, which is why they are the way in.",
+      "Take me in",
+    ]],
+    ["an invitation", () => signedOut(new URL(openLink).pathname), [
+      "Open · come on in", "Your table is ready", `${admin.name} will print things for you`,
+      // The extensions are set in the typewriter face: a space where each
+      // <span> closes, as in the request form's line.
+      "Upload an .stl or .3mf , say what you are hoping for, and it lands on the backlog as a story you can follow. " +
+        "Pick a name to go by, a username and a password, and you are in.",
+      "Your email", LANG_INVITES[0]!, "The invite is tied to this address and cannot be moved to another.",
+      "What should we call you?", "Shown on your tickets and in the conversation.",
+      "Pick a username", "What you sign in with — letters, digits, - and _",
+      "And a password", "At least 10 characters. Length beats punctuation.", "Create your account",
+      "Note", "This link registers the account — there is no second email. You are signed in the moment it is created, and the next screen offers a passkey so you can skip the password on this device.",
+    ]],
+    ["an invitation nobody sent", () => signedOut("/invite/language-suite-no-such-token"), [
+      "Your table is ready", "That link means nothing to us",
+      "It may have been mistyped, or the invitation was withdrawn. Ask whoever owns the printer to send a fresh one.",
+      "Go to sign in →",
+    ]],
+    ["an invitation already used", () => signedOut(new URL(claimUrl).pathname), [
+      "That invitation has been used",
+      "The account already exists — sign in instead. Invitation links only work once, on purpose.",
+    ]],
+    ["an invitation withdrawn", () => signedOut(new URL(revokedLink).pathname), [
+      "That invitation was withdrawn", "Whoever sent it has since cancelled it. If that seems wrong, have a word with them.",
+    ]],
+    ["an invitation expired", () => signedOut(new URL(expiredLink).pathname), [
+      "That invitation expired", "Invitations last a week. Ask for another and it will work straight away.",
+    ]],
+    ["a set-password link", () => signedOut(pickLink), [
+      "Open · come on in", "New key, cut fresh", `Pick a password, ${firstName}`,
+      "This link sets a password and nothing else — you will sign in with it on the next screen. Anything you were signed in on with the old one is signed out.",
+      "New password", "At least 10 characters, and not a breached one.", "Save this password",
+      "Note", "Did not ask for this? Have a word with whoever runs the printer before you use it.",
+    ]],
+    ["a set-password link for an account with no username", () => signedOut(setupLink), [
+      "Set yourself up", "Nobody invited this account, so it has no username yet. Pick one, and a password to go with it.",
+      "Pick a username", "What you sign in with — letters, digits, - and _",
+    ]],
+    ["a set-password link that is spent", () => signedOut("/set-password?token=language-suite-spent"), [
+      "New key, cut fresh", "That link is spent",
+      "Set-password links work once and expire quickly. Ask whoever owns the printer for another — it takes them a moment.",
+      "Go to sign in →",
+    ]],
+    ["\"is that still you?\"", reauthPage, [
+      "Open · come on in", "One more time, please", "Is that still you?",
+      "You are about to change who can get in. A password or a passkey confirms it is you at the keyboard and not a browser somebody left open.",
+      "Password for Ayla", "Confirm",
+    ]],
+    ["the sign-in page after a new password", () => signedOut("/signin?reset=1"), ["Good", "Password saved. Sign in with it."]],
+    ["the sign-in page with an error", () => signedOut("/signin?error=INVALID_TOKEN"), ["Hold on"]],
+    ["her account, with nothing yet", async () => emptyMe, [
+      "At the counter", aylaRow.name, `Invited by ${printer} · sees only their own tickets`,
+      "Requests made", "In your hands", `Beers owed to ${printer}`, "Your usual material",
+      "Your orders", "No orders yet.",
+      "Declined orders are listed here too — the rail only carries what is still moving.",
+      "Source · AGPL-3.0", "About · credits",
+    ]],
+    ["her account", () => asMember("/me"), [
+      "Your orders", "Language suite: a hook", "Printing", "needs a look", "Done", `${doneRef} · part.stl · 3 hours ago`,
+    ]],
+    ["the owner's account", () => asOwner("/me"), [
+      "Behind the counter", "Owns the printer, sees every ticket", "Printed for the group", "Waiting on you",
+      "Geometry off the plate", "Beers owed to you", "Everything the group has sent you",
+      `${doneRef} · part.stl · ${aylaRow.name} · 3 hours ago`,
+    ]],
+    ["her history, with nothing yet", async () => emptyHistory, [
+      "History", "Your print history",
+      "The jobs that have left the rail — delivered, done, or declined. Found the one you want again? Print again opens a fresh request from the same file, no re-upload.",
+      "Status", "Any", "Delivery", "Done", "Declined", "Material", "Filed",
+      "Last 30 days", "Last 90 days", "Last year", "All time", "Filter",
+      "No finished prints yet — they land here once they're delivered, done or declined.",
+    ]],
+    ["her history", () => asMember("/history"), [`${doneRef} · PETG · 3 hours ago`, "Done", "Print again"]],
+    ["her history, filtered to nothing", () => asMember("/history?status=Declined"), ["Nothing matches those filters.", "Clear"]],
+    ["the owner's history", () => asOwner("/history"), [
+      "Everything the group has printed", `${doneRef} · PETG · ${aylaRow.name} · 3 hours ago`,
+    ]],
+    ["the About page", () => asMember("/about"), [
+      "About the place", "Pretty Please Print",
+      "An invite-only counter for the office 3D printer: upload a model, ask nicely, and follow it from the order rail to the pass to your hands.",
+      "It is free software under the GNU Affero General Public License, version 3 or later. The source this instance runs is at ",
+      "Who made it", "Everyone whose code is in it, by their GitHub name. Thank you.",
+      ...(maintainers.length > 0 ? ["Behind the counter · maintainer"] : []),
+      "On the line · contributors",
+      ...(contributorsListed.length === 0 ? ["Nobody else yet — the door is open."] : []),
+      ...CONTRIBUTORS.map((c) => `@${c.login}`),
+      ...CONTRIBUTORS.map((c) => `since ${oldMonth(c.since)}`),
+    ]],
+    ["the footer, signed out", () => signedOut("/signin"), ["Source · AGPL-3.0", "About · credits"]],
+  ];
+  if (ssoOn) {
+    ENGLISH_ENTRY.push(["an invitation, its single sign-on", () => signedOut(new URL(openLink).pathname), [
+      `Continue with ${ssoName}`, `This invitation is for ${LANG_INVITES[0]} . Sign in there with that address and there is no password to choose here.`, "or",
+    ]]);
+  }
+  for (const [what, load, english] of ENGLISH_ENTRY) {
+    const text = visibleText(await load());
+    const missing = english.filter((s) => !text.includes(s));
+    check(`${what}: with no Accept-Language, English word for word`, missing.length === 0, `missing: ${missing.join(" | ")}`);
+  }
+  const aboutText = visibleText(await asMember("/about"));
+  const aboutSource = /The source this instance runs is at (\S+) \./.exec(aboutText)?.[1];
+  check("…the licence line ends on the address of the source, and a full stop",
+        aboutSource !== undefined && (await asMember("/about")).includes(`href="${aboutSource}"`), aboutText.slice(0, 400));
+  const historyHtml = unescapeHtml(await asMember("/history"));
+  check("and in its attributes: the history's \"Print again\" names the ticket and says what it does",
+        historyHtml.includes(`aria-label="Print ${doneRef} again"`) &&
+          historyHtml.includes('title="Opens a fresh request from the same file — no re-upload"'));
+
+  // The refusals the two credential forms say back, in English as before.
+  const claimHtml = await signedOut(new URL(openLink).pathname);
+  const shortName = visibleText(await (await new Browser().submit(openLink, claimHtml, {
+    name: "Lang Suite", username: "ab", password: TEST_PASSWORD,
+  })).text());
+  check("a refusal from the registration form is the English it was",
+        shortName.includes("A username needs at least 3 characters."), shortName.slice(0, 300));
+  const setupHtml = await signedOut(setupLink);
+  const setupShort = visibleText(await (await new Browser().submit(`${APP}${setupLink}`, setupHtml, {
+    username: "ab", password: "ppp-suite-language-key-parked-outside",
+  })).text());
+  check("…and one from the set-password form",
+        setupShort.includes("A username needs at least 3 characters."), setupShort.slice(0, 300));
+
+  for (const header of ["en-GB,en;q=0.9", "x-klingon"]) {
+    const paths = ["/me", "/history", "/about", "/welcome"];
+    const same = [...await Promise.all(paths.map((p) => asMember(p, header))), await signedOut(new URL(openLink).pathname, header)];
+    const plainEntry = [...await Promise.all(paths.map((p) => asMember(p))), await signedOut(new URL(openLink).pathname)];
+    const differ = same.findIndex((page, i) => visibleText(page) !== visibleText(plainEntry[i]!) || htmlLang(page) !== "en");
+    check(`Accept-Language "${header}": her account, her history, About, the welcome page and an invitation read exactly the same English`,
+          differ < 0, differ < 0 ? "" : firstDifference(visibleText(plainEntry[differ]!), visibleText(same[differ]!)));
+  }
+
+  // Every file in messages/. A member who chose the language sees her pages
+  // in it; a browser asking for it sees the signed-out ones in it. The
+  // client components (the forms, the passkey offer) are drawn on the server
+  // too, so their words here also show that their screens sent their groups.
+  // The owner's lines on /me and the history are `….owner` keys, read off the
+  // catalogue, and none of them is in the source of her pages.
+  const ENTRY_OWNER_ONLY = [...leavesOf("account"), ...leavesOf("history")].filter((k) => k.split(".").includes("owner"));
+  for (const code of CODES) {
+    await db.user.update({ where: { id: aylaRow.id }, data: { preferredLocale: code } });
+    const other = CODES.find((c) => c !== code) ?? "qaa";
+    const mine: Array<[string, string, string[]]> = [
+      ["her account", await asMember("/me", other), [
+        "account.kicker.member", "account.cards.member.requests", "account.cards.member.inYourHands",
+        "account.cards.member.usualMaterial", "account.list.member", "account.declinedToo",
+        "ticket.status.Printing", "ticket.needsALook", "sourceLink.label", "sourceLink.about",
+      ]],
+      ["her history", await asMember("/history", other), [
+        "history.kicker", "history.title.member", "history.status", "history.anyStatus", "history.filed",
+        "history.since.allTime", "history.filter", "ticket.status.Done", "ticket.status.Declined", "requeue.short",
+      ]],
+      ["the About page", await asMember("/about", other), [
+        "about.kicker", "about.lead", "about.whoTitle", "about.whoLead", "about.contributors", "sourceLink.label",
+      ]],
+      ["the welcome page", await asMember("/welcome", other), [
+        "authShell.sign", "welcome.kicker", "welcome.lead", "welcome.prompt.unsupported", "welcome.prompt.takeMeIn", "auth.notice.note",
+      ]],
+      ["\"is that still you?\"", await reauthPage(), ["reauth.kicker", "reauth.title", "reauth.lead", "reauth.form.confirm"]],
+    ];
+    for (const [what, page, keys] of mine) {
+      const missing = missingWords(code, visibleText(page), keys);
+      check(`[${code}] a member who chose it: ${what} is in it`, htmlLang(page) === code && missing.length === 0,
+            `lang=${htmlLang(page)}; missing ${missing.map((k) => `${k} "${words(code, k)}"`).join(", ")}`);
+    }
+    const [meText, historyText, aboutIn, welcomeIn, reauthIn] = mine.map(([, page]) => visibleText(page));
+    const formatted: Array<[string, string, string]> = [
+      ["her account names the owner", meText!, said(code, "account.role.member", { owner: printer })],
+      ["…and its card", meText!, said(code, "account.cards.member.beers", { owner: printer })],
+      ["…and its time", meText!, threeHoursAgo(code)],
+      ["her history's time", historyText!, threeHoursAgo(code)],
+      ["About's months", aboutIn!, said(code, "about.since", { month: monthIn(code, CONTRIBUTORS[0]!.since) })],
+      ["the welcome page's greeting", welcomeIn!, said(code, "welcome.title", { name: firstName })],
+      ["\"is that still you?\" names the account", reauthIn!, said(code, "reauth.form.passwordFor", { name: "Ayla" })],
+    ];
+    for (const [what, text, sentence] of formatted) {
+      check(`[${code}] ${what}: "${sentence}"`, text.includes(sentence));
+    }
+    for (const [what, page] of mine.slice(0, 2)) {
+      const source = unescapeHtml(page).replace(/\s+/g, " ");
+      const lookedFor = ENTRY_OWNER_ONLY.filter((k) => readable(code, k));
+      const leaks = lookedFor.filter((k) => appears(source, words(code, k)));
+      check(`[${code}] …and the source of ${what} carries none of the owner's lines in it (${lookedFor.length} looked for)`,
+            lookedFor.length >= 10 && leaks.length === 0, leaks.map((k) => `${k} "${words(code, k)}"`).join(", "));
+    }
+    const ownerMe = visibleText(await asOwner("/me", code));
+    const ownerMissing = missingWords(code, ownerMe, [
+      "account.kicker.owner", "account.role.owner", "account.cards.owner.printed", "account.cards.owner.geometry", "account.list.owner",
+    ]);
+    check(`[${code}] the owner's account is in it, for the owner whose browser asks for it`, ownerMissing.length === 0,
+          ownerMissing.map((k) => `${k} "${words(code, k)}"`).join(", "));
+
+    const theirs: Array<[string, string, string[]]> = [
+      ["an invitation", await signedOut(new URL(openLink).pathname, code), [
+        "authShell.sign", "invite.kicker", "invite.leadLocal", "invite.form.email", "invite.form.name",
+        "invite.form.submit", "auth.fields.pickUsername", "auth.fields.usernameHelp", "invite.notice", "auth.notice.note",
+      ]],
+      ["an invitation nobody sent", await signedOut("/invite/language-suite-no-such-token", code), [
+        "invite.rejected.not_found.title", "invite.rejected.not_found.body", "auth.goSignIn",
+      ]],
+      ["an invitation withdrawn", await signedOut(new URL(revokedLink).pathname, code), ["invite.rejected.revoked.title"]],
+      ["an invitation expired", await signedOut(new URL(expiredLink).pathname, code), ["invite.rejected.expired.title"]],
+      ["an invitation already used", await signedOut(new URL(claimUrl).pathname, code), ["invite.rejected.already_accepted.title"]],
+      ["a set-password link", await signedOut(pickLink, code), [
+        "setPassword.kicker", "setPassword.leadPick", "setPassword.form.newPassword", "setPassword.form.submit", "setPassword.notice",
+      ]],
+      ["a set-password link for an account with no username", await signedOut(setupLink, code), [
+        "setPassword.titleSetUp", "setPassword.leadSetUp", "auth.fields.pickUsername",
+      ]],
+      ["a set-password link that is spent", await signedOut("/set-password?token=language-suite-spent", code), [
+        "setPassword.spentTitle", "setPassword.spentBody", "auth.goSignIn",
+      ]],
+      ["the sign-in page after a new password", await signedOut("/signin?reset=1", code), [
+        "auth.notice.good", "signin.passwordSet", "sourceLink.label", "sourceLink.about",
+      ]],
+    ];
+    for (const [what, page, keys] of theirs) {
+      const missing = missingWords(code, visibleText(page), keys);
+      check(`[${code}] a browser asking for it: ${what} is in it`, htmlLang(page) === code && missing.length === 0,
+            `lang=${htmlLang(page)}; missing ${missing.map((k) => `${k} "${words(code, k)}"`).join(", ")}`);
+    }
+    const inviteIn = visibleText(theirs[0]![1]);
+    check(`[${code}] …the invitation names who sent it: "${said(code, "invite.title", { name: admin.name })}"`,
+          inviteIn.includes(said(code, "invite.title", { name: admin.name })));
+    check(`[${code}] …and the set-password link whose account it is: "${said(code, "setPassword.titlePick", { name: firstName })}"`,
+          visibleText(theirs[5]![1]).includes(said(code, "setPassword.titlePick", { name: firstName })));
+
+    // What the forms say back comes from the server action, in the language
+    // of the request that posted the form.
+    const refusal = said(code, "problems.auth.usernameShort", { min: 3 });
+    const claimIn = await signedOut(new URL(openLink).pathname, code);
+    const claimSaid = await (await new Browser().submit(openLink, claimIn, {
+      name: "Lang Suite", username: "ab", password: TEST_PASSWORD,
+    }, { "accept-language": code })).text();
+    check(`[${code}] the registration form's refusal is in it: "${refusal}"`,
+          visibleText(claimSaid).includes(refusal), visibleText(claimSaid).slice(0, 300));
+    const setupIn = await signedOut(setupLink, code);
+    const setupSaid = await (await new Browser().submit(`${APP}${setupLink}`, setupIn, {
+      username: "ab", password: "ppp-suite-language-key-parked-outside",
+    }, { "accept-language": code })).text();
+    check(`[${code}] …and the set-password form's`, visibleText(setupSaid).includes(refusal), visibleText(setupSaid).slice(0, 300));
+  }
+  await db.user.update({ where: { id: aylaRow.id }, data: { preferredLocale: null } });
+  await db.story.deleteMany({ where: { id: { in: [printing.id, finished.id] } } });
+  await db.invite.deleteMany({ where: { email: { in: LANG_INVITES } } });
+  await db.verification.deleteMany({ where: { value: { in: [unclaimed.id, aylaRow.id] } } });
+  await db.user.delete({ where: { id: unclaimed.id } });
+
+  // ------------------------------------------------------------------------
   console.info(
     "\n" + (failures.length === 0
       ? "ALL CHECKS PASSED"

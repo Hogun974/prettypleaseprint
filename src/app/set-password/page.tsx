@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { authMethods, oidcConfig } from "@/lib/auth-methods";
 import { readResetToken } from "@/lib/password-reset";
 import { AuthShell, H1, Kicker, Lead, Notice } from "@/components/ui";
 import { SetPasswordForm } from "./set-password-form";
+import { CLIENT_GROUPS } from "@/i18n/client-groups";
+import { getClientMessages } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,17 +25,16 @@ export default async function SetPasswordPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const { token } = await searchParams;
+  const shell = await getTranslations("authShell");
 
   // Passwords are off for this deployment, so there is none to set — and the
   // endpoint this form posts to refuses. Say so, rather than take a password
   // from somebody and then fail to save it.
   if (!authMethods().local) {
-    // Only this answer reads the catalogue so far; the rest of the screen
-    // moves when it does (docs/i18n.md).
     const t = await getTranslations("setPassword.ssoOnly");
     const waysIn = await getTranslations("waysIn");
     return (
-      <AuthShell>
+      <AuthShell sign={shell("sign")}>
         <Kicker>{t("kicker")}</Kicker>
         <H1>{t("title")}</H1>
         <Lead>{t("lead", { name: oidcConfig()?.name ?? waysIn("sso.defaultName") })}</Lead>
@@ -47,21 +49,19 @@ export default async function SetPasswordPage({
   }
 
   const resolved = token ? await readResetToken(token) : null;
+  const [t, auth] = await Promise.all([getTranslations("setPassword"), getTranslations("auth")]);
 
   if (!resolved) {
     return (
-      <AuthShell>
-        <Kicker>New key, cut fresh</Kicker>
-        <H1>That link is spent</H1>
-        <Lead>
-          Set-password links work once and expire quickly. Ask whoever owns the
-          printer for another — it takes them a moment.
-        </Lead>
+      <AuthShell sign={shell("sign")}>
+        <Kicker>{t("kicker")}</Kicker>
+        <H1>{t("spentTitle")}</H1>
+        <Lead>{t("spentBody")}</Lead>
         <Link
           href="/signin"
           className="font-bold text-[15px] text-cherry-dk underline underline-offset-2 hover:text-cherry"
         >
-          Go to sign in →
+          {auth("goSignIn")}
         </Link>
       </AuthShell>
     );
@@ -71,24 +71,21 @@ export default async function SetPasswordPage({
   const needsUsername = !user.username;
 
   return (
-    <AuthShell>
-      <Kicker>New key, cut fresh</Kicker>
+    <AuthShell sign={shell("sign")}>
+      <Kicker>{t("kicker")}</Kicker>
       <H1>
-        {needsUsername ? "Set yourself up" : `Pick a password, ${user.name.split(" ")[0]}`}
+        {needsUsername ? t("titleSetUp") : t("titlePick", { name: user.name.split(" ")[0]! })}
       </H1>
-      <Lead>
-        {needsUsername
-          ? "Nobody invited this account, so it has no username yet. Pick one, and a password to go with it."
-          : "This link sets a password and nothing else — you will sign in with it on the next screen. Anything you were signed in on with the old one is signed out."}
-      </Lead>
+      <Lead>{needsUsername ? t("leadSetUp") : t("leadPick")}</Lead>
 
-      <SetPasswordForm token={token!} needsUsername={needsUsername} />
+      {/* Its refusals come back from the `setPassword` action already in the
+          reader's language (src/lib/auth-refusals.ts). */}
+      <NextIntlClientProvider messages={await getClientMessages(CLIENT_GROUPS.setPassword)} timeZone="UTC">
+        <SetPasswordForm token={token!} needsUsername={needsUsername} />
+      </NextIntlClientProvider>
 
       <div className="mt-[22px]">
-        <Notice>
-          Did not ask for this? Have a word with whoever runs the printer before
-          you use it.
-        </Notice>
+        <Notice label={auth("notice.note")}>{t("notice")}</Notice>
       </div>
     </AuthShell>
   );

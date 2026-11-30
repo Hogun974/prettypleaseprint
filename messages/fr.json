@@ -95,13 +95,57 @@
     "leadLocal": "Choisissez un nom, un nom d’utilisateur et un mot de passe, et c’est parti.",
     "leadSso": "Connectez-vous avec {name}, et c’est parti.",
     "withSso": "Continuer avec {name}",
-    "ssoFor": "Cette invitation est pour <strong>{email}</strong>. Connectez-vous là-bas avec cette adresse : vous n’aurez aucun mot de passe à choisir ici."
+    "ssoFor": "Cette invitation est pour <strong>{email}</strong>. Connectez-vous là-bas avec cette adresse : vous n’aurez aucun mot de passe à choisir ici.",
+    "kicker": "Votre table est prête",
+    "rejected": {
+      "not_found": {
+        "title": "Ce lien ne nous dit rien",
+        "body": "Il a peut-être été mal recopié, ou l’invitation a été retirée. Demandez-en une nouvelle à la personne qui s’occupe de l’imprimante."
+      },
+      "expired": {
+        "title": "Cette invitation a expiré",
+        "body": "Une invitation dure une semaine. Demandez-en une autre, elle marchera tout de suite."
+      },
+      "revoked": {
+        "title": "Cette invitation a été retirée",
+        "body": "La personne qui l’a envoyée l’a annulée depuis. Si ça vous semble une erreur, parlez-lui-en."
+      },
+      "already_accepted": {
+        "title": "Cette invitation a déjà servi",
+        "body": "Le compte existe déjà — connectez-vous plutôt. Un lien d’invitation ne sert qu’une fois, exprès."
+      }
+    },
+    "title": "{name} imprimera des choses pour vous",
+    "someone": "Quelqu’un",
+    "intro": "Déposez un <mono>.stl</mono> ou un <mono>.3mf</mono>, dites ce que vous espérez, et le voilà sur le rail, comme un ticket que vous pouvez suivre.",
+    "notice": "Ce lien ouvre le compte — il n’y a pas de second e-mail. Vous êtes connecté dès sa création, et l’écran suivant propose une clé d’accès pour vous passer du mot de passe sur cet appareil.",
+    "form": {
+      "email": "Votre e-mail",
+      "emailHelp": "L’invitation est liée à cette adresse et ne peut pas passer à une autre.",
+      "name": "Comment doit-on vous appeler ?",
+      "nameHelp": "Affiché sur vos tickets et dans la conversation.",
+      "password": "Et un mot de passe",
+      "passwordHelp": "Au moins {min} caractères. La longueur compte plus que la ponctuation.",
+      "submit": "Créer votre compte",
+      "working": "On vous installe…"
+    }
   },
   "reauth": {
     "lead": "Vous allez changer qui peut entrer. Un mot de passe ou une clé d’accès confirme que c’est bien vous au clavier, et pas un navigateur que quelqu’un a laissé ouvert.",
     "leadSso": "Vous allez changer qui peut entrer. Vous reconnecter avec {name} confirme que c’est bien vous au clavier, et pas un navigateur que quelqu’un a laissé ouvert.",
     "withSso": "Confirmer avec {name}",
-    "ssoNotConfirmed": "Votre nouvelle connexion avec {name} n’a pas confirmé que c’est bien vous : il faut que l’on vous y redemande vos identifiants, à l’instant même. Réessayez, ou utilisez une clé d’accès ou votre mot de passe si vous en avez un."
+    "ssoNotConfirmed": "Votre nouvelle connexion avec {name} n’a pas confirmé que c’est bien vous : il faut que l’on vous y redemande vos identifiants, à l’instant même. Réessayez, ou utilisez une clé d’accès ou votre mot de passe si vous en avez un.",
+    "kicker": "Encore une fois, s’il vous plaît",
+    "title": "C’est toujours vous ?",
+    "form": {
+      "withPasskey": "Confirmer avec une clé d’accès",
+      "passwordFor": "Mot de passe du compte {name}",
+      "checking": "Vérification…",
+      "confirm": "Confirmer",
+      "passkeyRefused": "Cette clé d’accès n’a pas été acceptée. Utilisez plutôt votre mot de passe.",
+      "tooManyAttempts": "Trop de tentatives. Patientez une minute, puis réessayez.",
+      "refused": "Ce mot de passe ne correspond pas. Réessayez."
+    }
   },
   "setPassword": {
     "ssoOnly": {
@@ -109,6 +153,20 @@
       "title": "Pas de mot de passe ici",
       "lead": "Sur cette instance, on se connecte uniquement avec {name} : il n’y a donc aucun mot de passe à choisir. Connectez-vous avec l’adresse à laquelle vous avez été invité.",
       "toSignin": "Aller à la connexion →"
+    },
+    "kicker": "Une clé toute neuve",
+    "spentTitle": "Ce lien a déjà servi",
+    "spentBody": "Un lien de mot de passe ne sert qu’une fois et expire vite. Demandez-en un autre à la personne qui s’occupe de l’imprimante — c’est l’affaire d’un instant.",
+    "titleSetUp": "Installez-vous",
+    "titlePick": "Choisissez un mot de passe, {name}",
+    "leadSetUp": "Personne n’a invité ce compte, il n’a donc pas encore de nom d’utilisateur. Choisissez-en un, et un mot de passe pour aller avec.",
+    "leadPick": "Ce lien définit un mot de passe, rien d’autre — vous vous connecterez avec à l’écran suivant. Partout où l’ancien vous gardait connecté, la session est fermée.",
+    "notice": "Vous n’avez rien demandé ? Parlez-en à la personne qui s’occupe de l’imprimante avant de vous en servir.",
+    "form": {
+      "newPassword": "Nouveau mot de passe",
+      "passwordHelp": "Au moins {min} caractères, et pas un mot de passe qui a fuité.",
+      "submit": "Enregistrer ce mot de passe",
+      "working": "Enregistrement…"
     }
   },
   "passwordsOff": {
@@ -504,7 +562,9 @@
   },
   "requeue": {
     "link": "Réimprimer {ref}",
-    "hint": "Ouvre une nouvelle demande avec le même fichier — sans le renvoyer. Vous pouvez d’abord changer la matière, la couleur, la quantité et les réglages."
+    "hint": "Ouvre une nouvelle demande avec le même fichier — sans le renvoyer. Vous pouvez d’abord changer la matière, la couleur, la quantité et les réglages.",
+    "short": "Réimprimer",
+    "title": "Ouvre une nouvelle demande avec le même fichier — sans le renvoyer"
   },
   "download": {
     "link": "Télécharger {ref}",
@@ -613,6 +673,32 @@
       "send": "L’envoyer à {owner}",
       "cancel": "Annuler",
       "pickFile": "Choisissez un fichier pour continuer."
+    }
+  },
+  "auth": {
+    "goSignIn": "Aller à la connexion →",
+    "notice": {
+      "note": "À noter",
+      "holdOn": "Un instant",
+      "good": "C’est bon"
+    },
+    "fields": {
+      "pickUsername": "Choisissez un nom d’utilisateur",
+      "usernameHelp": "Ce qui sert à vous connecter — lettres, chiffres, - et _"
+    }
+  },
+  "welcome": {
+    "kicker": "Vous êtes des nôtres",
+    "title": "Bienvenue, {name}",
+    "lead": "Une dernière chose qui vaut trente secondes : enregistrer une clé d’accès. Votre empreinte, votre visage ou le code de l’appareil prennent la place du mot de passe, et contrairement à un mot de passe, il n’y a rien à se faire voler, à réutiliser ni à oublier.",
+    "prompt": {
+      "unsupported": "Ce navigateur ne gère pas les clés d’accès. Votre nom d’utilisateur et votre mot de passe marchent partout : c’est pour ça qu’ils sont la porte d’entrée.",
+      "takeMeIn": "Entrer",
+      "done": "Clé d’accès enregistrée. La prochaine fois, se connecter, c’est une empreinte ou un visage — aucun mot de passe à taper. Le mot de passe marche toujours si vous préférez.",
+      "add": "Ajouter une clé d’accès",
+      "working": "En attente de votre appareil…",
+      "failed": "Ça n’a pas abouti. Vous pourrez toujours en ajouter une plus tard.",
+      "notNow": "Pas maintenant — je garde mon mot de passe"
     }
   },
   "frr": {
@@ -843,6 +929,111 @@
         "incomplete": "Printables n’a pas livré le fichier en entier. Téléchargez le fichier et déposez-le ici à la place.",
         "oversized": "Printables a envoyé plus que le fichier annoncé. Téléchargez le fichier et déposez-le ici à la place."
       }
+    },
+    "auth": {
+      "nameMissing": "Dites-nous comment vous appeler.",
+      "usernameShort": "Un nom d’utilisateur compte au moins {min} caractères.",
+      "usernameLong": "Un nom d’utilisateur compte au plus {max} caractères.",
+      "usernameRule": "Un nom d’utilisateur compte de {min} à {max} caractères : lettres, chiffres, trait d’union ou tiret bas.",
+      "usernameTaken": "Quelqu’un a déjà ce nom d’utilisateur. Essayez-en un autre.",
+      "usernameNeeded": "Choisissez un nom d’utilisateur pour vous connecter.",
+      "passwordShort": "Un mot de passe compte au moins {min} caractères.",
+      "passwordLong": "Ce mot de passe dépasse {max} caractères.",
+      "pickDifferent": "Choisissez un autre mot de passe.",
+      "linkSpent": "Ce lien a déjà servi, ou il a expiré. Demandez-en un autre à la personne qui s’occupe de l’imprimante.",
+      "failed": "Ça n’est pas passé. Réessayez.",
+      "failedMoment": "Ça n’est pas passé. Réessayez dans un instant.",
+      "checkForm": "Vérifiez le formulaire.",
+      "betterAuth": {
+        "PASSWORD_COMPROMISED": "Ce mot de passe figure dans une fuite connue. Choisissez-en un autre — la longueur compte plus que l’astuce.",
+        "AUTH_CANCELLED": "Annulé sur l’appareil.",
+        "ERROR_CEREMONY_ABORTED": "Annulé sur l’appareil.",
+        "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED": "Cet appareil a déjà une clé d’accès pour ce compte.",
+        "CHALLENGE_NOT_FOUND": "La demande a expiré. Réessayez.",
+        "YOU_ARE_NOT_ALLOWED_TO_REGISTER_THIS_PASSKEY": "Vous n’avez pas le droit d’enregistrer cette clé d’accès.",
+        "FAILED_TO_VERIFY_REGISTRATION": "La clé d’accès n’a pas pu être vérifiée.",
+        "PASSKEY_NOT_FOUND": "Cette clé d’accès est inconnue ici.",
+        "AUTHENTICATION_FAILED": "L’authentification a échoué.",
+        "UNABLE_TO_CREATE_SESSION": "Impossible d’ouvrir une session.",
+        "USER_NOT_FOUND": "Compte introuvable.",
+        "SESSION_REQUIRED": "Il faut être connecté pour enregistrer une clé d’accès.",
+        "UNKNOWN_ERROR": "Une erreur inattendue s’est produite."
+      }
     }
+  },
+  "account": {
+    "kicker": {
+      "owner": "Derrière le comptoir",
+      "member": "Au comptoir"
+    },
+    "role": {
+      "owner": "S’occupe de l’imprimante, voit chaque ticket",
+      "member": "Invité par {owner} · ne voit que ses propres tickets"
+    },
+    "cards": {
+      "owner": {
+        "printed": "Imprimé pour la salle",
+        "waiting": "Vous attendent",
+        "geometry": "Géométrie sortie du plateau",
+        "beers": "Bières qu’on vous doit"
+      },
+      "member": {
+        "requests": "Commandes passées",
+        "readyToCollect": "Prêt à récupérer",
+        "inYourHands": "Entre vos mains",
+        "beers": "Bières dues à {owner}",
+        "usualMaterial": "Votre matière habituelle"
+      }
+    },
+    "list": {
+      "owner": "Tout ce que la salle vous a envoyé",
+      "member": "Vos commandes"
+    },
+    "empty": {
+      "owner": "Personne ne vous a encore rien envoyé.",
+      "member": "Pas encore de commande."
+    },
+    "declinedToo": "Les commandes refusées sont aussi listées ici — le rail ne porte que ce qui avance encore."
+  },
+  "history": {
+    "kicker": "Historique",
+    "title": {
+      "owner": "Tout ce que le groupe a fait imprimer",
+      "member": "Vos impressions passées"
+    },
+    "lead": "Les commandes qui ont quitté le rail — à remettre, terminées ou refusées. Vous retrouvez celle qu’il vous faut ? <b>Réimprimer</b> ouvre une nouvelle demande avec le même fichier, sans le renvoyer.",
+    "status": "Statut",
+    "anyStatus": "Tous",
+    "material": "Matière",
+    "anyMaterial": "Toutes",
+    "filed": "Demandée",
+    "since": {
+      "last30": "Ces 30 derniers jours",
+      "last90": "Ces 90 derniers jours",
+      "lastYear": "Depuis un an",
+      "allTime": "Depuis toujours"
+    },
+    "filter": "Filtrer",
+    "clear": "Effacer",
+    "empty": {
+      "filtered": "Rien ne correspond à ces filtres.",
+      "owner": "Rien n’est encore terminé.",
+      "member": "Pas encore d’impression terminée — elles arrivent ici une fois à remettre, terminées ou refusées."
+    }
+  },
+  "about": {
+    "kicker": "À propos de la maison",
+    "lead": "Un comptoir sur invitation pour l’imprimante 3D du bureau : déposez un modèle, demandez gentiment, et suivez-le du rail au passe, jusqu’entre vos mains.",
+    "licence": "C’est un logiciel libre, sous licence GNU Affero General Public License, version 3 ou ultérieure. Le code source que fait tourner cette instance se trouve ici : <link>{url}</link>.",
+    "whoTitle": "Qui l’a fait",
+    "whoLead": "Chaque personne dont le code s’y trouve, sous son nom GitHub. Merci.",
+    "maintainers": "Derrière le comptoir · mainteneur",
+    "contributors": "La brigade · contributeurs",
+    "nobodyYet": "Personne d’autre pour l’instant — la porte est ouverte.",
+    "since": "depuis {month}"
+  },
+  "sourceLink": {
+    "label": "Code source · AGPL-3.0",
+    "about": "À propos · crédits"
   }
 }
