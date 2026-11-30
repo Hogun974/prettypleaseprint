@@ -8,4 +8,10 @@
 -- when a deploy fails its health check, and it does not undo migrations. That
 -- image's client names its columns, has never heard of this one, and reads
 -- and writes users exactly as before.
-ALTER TABLE "user" ADD COLUMN "preferredTheme" TEXT;
+--
+-- FORK CHANGE: `IF NOT EXISTS`. This fork added "preferredTheme" earlier, in
+-- 20261030120000_preferences, and every deployment of the fork has already applied
+-- that one, so a plain ADD COLUMN would stop the deploy with "column already
+-- exists". On the fork, fresh or upgraded, this is a no-op, kept under this
+-- name so the history stays in step with the branch it comes from.
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "preferredTheme" TEXT;

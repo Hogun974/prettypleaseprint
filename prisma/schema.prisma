@@ -568,6 +568,12 @@ model InstanceSettings {
   defaultLocale String?
   defaultTheme  String?
   defaultSlicer String?
+  /// FORK: when the first-run setup at /admin/setup was finished or skipped.
+  /// Not a setting — nobody chooses it — so settings.ts leaves it out, as it
+  /// does `updatedAt`. Null while the owner's landing page still sends them
+  /// there; filled in by 20261031120000_setup_completed on every instance
+  /// that was already in use.
+  setupCompletedAt DateTime?
   updatedAt     DateTime @updatedAt
 
   @@map("instanceSettings")

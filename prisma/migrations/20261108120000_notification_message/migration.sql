@@ -18,6 +18,12 @@
 -- image's client names its columns, has never heard of these, and reads and
 -- writes notifications exactly as before; the rows it writes have no key, and
 -- this image shows them by their text.
+--
+-- FORK CHANGE: `IF NOT EXISTS`. This fork added "messageKey" and "messageValues" earlier, in
+-- 20261101120000_notification_message, and every deployment of the fork has already applied
+-- that one, so a plain ADD COLUMN would stop the deploy with "column already
+-- exists". On the fork, fresh or upgraded, this is a no-op, kept under this
+-- name so the history stays in step with the branch it comes from.
 ALTER TABLE "notification"
-    ADD COLUMN "messageKey" TEXT,
-    ADD COLUMN "messageValues" JSONB;
+    ADD COLUMN IF NOT EXISTS "messageKey" TEXT,
+    ADD COLUMN IF NOT EXISTS "messageValues" JSONB;
