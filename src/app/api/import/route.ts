@@ -41,7 +41,7 @@ export const POST = withActor(async (request, actor) => {
     modelPageUrl: body.modelPageUrl,
   });
 
-  if (!(await acquireSlot())) return fail(503, BUSY_COPY);
+  if (!(await acquireSlot())) return fail(503, BUSY_COPY, { key: "problems.upload.busy" });
   try {
     const fetched = await fetchImportable(body.url, body.fileId);
     const opened = await openRequest(actor, checked, fetched.name, fetched.bytes, {

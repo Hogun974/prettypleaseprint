@@ -1,16 +1,19 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import { requireUser } from "@/lib/authz";
 import { StoryProblem, addComment as post, IdSchema } from "@/lib/stories";
+import { say } from "@/i18n/spoken";
 
 /**
  * The composer on a ticket, as a plain form.
  *
  * The scoping, the notification to the other side and the audit row are
  * `addComment`'s in `src/lib/stories.ts` — the API posts through the same
- * function. This is the adapter that turns a `FormData` into a redirect.
+ * function. This is the adapter that turns a `FormData` into a redirect, with
+ * its toast or refusal said in the reader's language (`say`, src/i18n/spoken.ts).
  */
 
 function back(storyId: number, params: Record<string, string>): never {
@@ -32,10 +35,10 @@ export async function addComment(formData: FormData): Promise<void> {
       // cannot reach would be a redirect into a wall, and naming it at all
       // would confirm it exists — so they go back to their own board.
       if (error.status === 404) redirect("/board");
-      back(storyId, { error: error.message });
+      back(storyId, { error: await say(error) });
     }
     throw error;
   }
 
-  back(storyId, { toast: "Sent" });
+  back(storyId, { toast: (await getTranslations("story.toast"))("commentSent") });
 }
