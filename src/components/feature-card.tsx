@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
-import { relativeTime, PRIORITY_CHIP, CATEGORY_LABEL } from "@/lib/catalog";
+import { relativeTime, PRIORITY_CHIP } from "@/lib/catalog";
+import { relativeTimeVoice } from "@/i18n/server";
 import { featureRef } from "@/lib/scope";
 import type { FeatureRow } from "@/lib/features";
 
@@ -13,8 +15,12 @@ import type { FeatureRow } from "@/lib/features";
  * `showRequester` carries the scope rule into the design, exactly as
  * `showUploader` does: a client only ever sees their own, so their name on
  * every card would be noise.
+ *
+ * A server component that reads its own words — the priority from
+ * `ticket.priority`, the category from `frr.category` — and writes its time in
+ * the request's language, as the print `StoryCard` does.
  */
-export function FeatureCard({
+export async function FeatureCard({
   feature,
   showRequester,
 }: {
@@ -22,6 +28,12 @@ export function FeatureCard({
   showRequester: boolean;
 }) {
   const priority = PRIORITY_CHIP[feature.priority] ?? PRIORITY_CHIP.medium!;
+  const [priorities, t, voice] = await Promise.all([
+    getTranslations("ticket.priority"),
+    getTranslations("frr"),
+    relativeTimeVoice(),
+  ]);
+  const when = relativeTime(feature.createdAt, voice);
 
   return (
     <Link
@@ -40,7 +52,7 @@ export function FeatureCard({
             {featureRef(feature.id)}
           </span>
           <span className="rounded-chip border-2 border-ink bg-cream-2 px-[8px] py-[1px] font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-ink">
-            {priority.label}
+            {priorities(feature.priority)}
           </span>
         </div>
 
@@ -50,7 +62,7 @@ export function FeatureCard({
 
         <div className="flex flex-wrap items-center gap-[6px]">
           <span className="rounded-chip border-2 border-ink bg-aqua-wash px-[9px] py-[2px] font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-ink">
-            {CATEGORY_LABEL[feature.category] ?? feature.category}
+            {t(`category.${feature.category}`)}
           </span>
           {feature._count.comments > 0 && (
             <span className="rounded-chip border-2 border-ink bg-cream-2 px-[9px] py-[2px] font-mono text-[11px] font-bold text-ink">
@@ -69,9 +81,7 @@ export function FeatureCard({
             </span>
           )}
           <span className="truncate">
-            {showRequester
-              ? `${feature.requester.name} · ${relativeTime(feature.createdAt)}`
-              : relativeTime(feature.createdAt)}
+            {showRequester ? `${feature.requester.name} · ${when}` : when}
           </span>
         </div>
       </div>

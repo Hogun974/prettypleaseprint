@@ -603,5 +603,142 @@
       "cancel": "Cancel",
       "pickFile": "Pick a file to continue."
     }
+  },
+  "frr": {
+    "kicker": "Feature requests",
+    "back": "← Back to requests",
+    "status": {
+      "Requested": "Requested",
+      "Accepted": "Accepted",
+      "InProgress": "In progress",
+      "Shipped": "Shipped",
+      "Done": "Done",
+      "Declined": "Declined"
+    },
+    "category": {
+      "ui": "UI",
+      "api": "API",
+      "bug": "Bug",
+      "other": "Other"
+    },
+    "holdOn": "Hold on",
+    "board": {
+      "title": {
+        "owner": "Everything asked for",
+        "member": "What you've asked for"
+      },
+      "lead": "Ask for a change to Pretty Please Print, and follow it through the same stages a print goes through. {owner} sees each one and moves it along.",
+      "newRequest": "+ New request",
+      "noMatch": "Nothing matches those filters",
+      "clearFilters": "<clear>Clear the filters</clear> to see everything.",
+      "empty": "Nothing here yet",
+      "emptyHelp": "The first idea goes on the board the moment you file it.",
+      "rail": {
+        "Requested": "waiting on a yes",
+        "Accepted": "agreed, queued",
+        "InProgress": "being built",
+        "Shipped": "released — go and check"
+      },
+      "closed": "Closed"
+    },
+    "filter": {
+      "priority": "Priority",
+      "status": "Status",
+      "category": "Category",
+      "anyPriority": "Any",
+      "anyStatus": "Any",
+      "anyCategory": "Any",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "new": {
+      "kicker": "New request",
+      "title": "Ask for a feature",
+      "lead": "Say what you are hoping for and why. {owner} sees it on the board and takes it from there.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "A short summary",
+      "description": "What & why",
+      "descriptionPlaceholder": "What you'd like, and what it would let you do.",
+      "priority": "Priority",
+      "category": "Category",
+      "submit": "File the request"
+    },
+    "detail": {
+      "askedBy": "Asked by",
+      "priority": "Priority",
+      "category": "Category",
+      "filed": "Filed",
+      "changePriority": "Change priority",
+      "set": "Set",
+      "whereItsAt": "Where it’s at",
+      "declinedAgo": "This one was declined {ago}.",
+      "step": {
+        "now": "now",
+        "cleared": "cleared",
+        "waiting": "waiting"
+      },
+      "withdraw": "Withdraw this request",
+      "withdrawHelp": "This removes it and its conversation. Only while nobody has started on it.",
+      "withdrawConfirm": "Yes, withdraw it",
+      "filedToast": "Filed · {owner} has been notified"
+    },
+    "queue": {
+      "triage": "Triage",
+      "title": "Requests to triage",
+      "waiting": "Waiting on you",
+      "inFlight": "In flight",
+      "nothingMoving": "Nothing accepted and in progress"
+    },
+    "ownerControls": {
+      "needsYes": "This one needs a yes",
+      "moveAlong": "Move it along",
+      "declined": "Declined — nothing further",
+      "accept": "Accept it",
+      "moveTo": "Move to {status}",
+      "decline": "Decline",
+      "declineHelp": "This closes it. The requester is told.",
+      "declineConfirm": "Yes, decline it"
+    },
+    "toast": {
+      "advanced": "“{title}” → {status} · {name} notified",
+      "declined": "Declined · {name} notified",
+      "withdrawn": "{ref} withdrawn.",
+      "priorityUnchanged": "Already {priority} priority.",
+      "priorityChanged": "Priority → {priority}.",
+      "sent": "Sent"
+    },
+    "problems": {
+      "notARequest": "That is not a request.",
+      "gone": "That request no longer exists.",
+      "ownerOnly": "Only the printer owner moves a request along.",
+      "requesterOnly": "Only the person who asked for it can withdraw it.",
+      "alreadyStarted": {
+        "Accepted": "{ref} is already accepted — ask {owner} instead.",
+        "InProgress": "{ref} is already in progress — ask {owner} instead.",
+        "Shipped": "{ref} is already shipped — ask {owner} instead.",
+        "Done": "{ref} is already done — ask {owner} instead."
+      },
+      "notAPriority": "That is not a priority.",
+      "reprioritiseRefused": "Only the person who asked for it, or the printer owner, can reprioritise it.",
+      "endOfLine": {
+        "Done": "Done is the end of the line.",
+        "Declined": "Declined is the end of the line."
+      },
+      "cannotDecline": {
+        "Accepted": "Cannot decline a request that is already Accepted.",
+        "InProgress": "Cannot decline a request that is already In progress.",
+        "Shipped": "Cannot decline a request that is already Shipped.",
+        "Done": "Cannot decline a request that is already Done.",
+        "Declined": "Cannot decline a request that is already Declined."
+      },
+      "titleShort": "Give it a title — a few words is plenty.",
+      "titleLong": "Keep the title under 120 characters.",
+      "descriptionEmpty": "Say what you are hoping for.",
+      "descriptionLong": "That description is very long.",
+      "commentEmpty": "Say something first.",
+      "commentLong": "That is longer than a comment wants to be.",
+      "checkForm": "Check the form.",
+      "checkAgain": "Check that again."
+    }
   }
 }

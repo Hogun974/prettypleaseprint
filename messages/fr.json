@@ -603,5 +603,142 @@
       "cancel": "Annuler",
       "pickFile": "Choisissez un fichier pour continuer."
     }
+  },
+  "frr": {
+    "kicker": "Boîte à idées",
+    "back": "← Retour aux demandes",
+    "status": {
+      "Requested": "Demandée",
+      "Accepted": "Acceptée",
+      "InProgress": "En cours",
+      "Shipped": "Livrée",
+      "Done": "Terminée",
+      "Declined": "Refusée"
+    },
+    "category": {
+      "ui": "Interface",
+      "api": "API",
+      "bug": "Bug",
+      "other": "Autre"
+    },
+    "holdOn": "Un instant",
+    "board": {
+      "title": {
+        "owner": "Tout ce qui a été demandé",
+        "member": "Ce que vous avez demandé"
+      },
+      "lead": "Demandez une modification de Pretty Please Print, et suivez-la à travers les mêmes étapes qu’une impression. {owner} voit chaque demande et la fait avancer.",
+      "newRequest": "+ Nouvelle demande",
+      "noMatch": "Rien ne correspond à ces filtres",
+      "clearFilters": "<clear>Effacez les filtres</clear> pour tout voir.",
+      "empty": "Rien pour l’instant",
+      "emptyHelp": "La première idée s’affiche ici dès que vous la déposez.",
+      "rail": {
+        "Requested": "attend un oui",
+        "Accepted": "acceptée, en attente",
+        "InProgress": "en cuisine",
+        "Shipped": "sortie — allez voir"
+      },
+      "closed": "Classées"
+    },
+    "filter": {
+      "priority": "Priorité",
+      "status": "Statut",
+      "category": "Catégorie",
+      "anyPriority": "Toutes",
+      "anyStatus": "Tous",
+      "anyCategory": "Toutes",
+      "apply": "Appliquer",
+      "clear": "Effacer"
+    },
+    "new": {
+      "kicker": "Nouvelle demande",
+      "title": "Demander une fonctionnalité",
+      "lead": "Dites ce que vous espérez, et pourquoi. {owner} la voit arriver et s’en occupe.",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "Un résumé en quelques mots",
+      "description": "Quoi et pourquoi",
+      "descriptionPlaceholder": "Ce que vous aimeriez, et ce que ça vous permettrait de faire.",
+      "priority": "Priorité",
+      "category": "Catégorie",
+      "submit": "Déposer la demande"
+    },
+    "detail": {
+      "askedBy": "Demandée par",
+      "priority": "Priorité",
+      "category": "Catégorie",
+      "filed": "Déposée",
+      "changePriority": "Changer la priorité",
+      "set": "Valider",
+      "whereItsAt": "Où elle en est",
+      "declinedAgo": "Celle-ci a été refusée {ago}.",
+      "step": {
+        "now": "maintenant",
+        "cleared": "passée",
+        "waiting": "à venir"
+      },
+      "withdraw": "Retirer cette demande",
+      "withdrawHelp": "Elle disparaît, avec sa conversation. Seulement tant que personne ne s’y est mis.",
+      "withdrawConfirm": "Oui, la retirer",
+      "filedToast": "Déposée · {owner} est au courant"
+    },
+    "queue": {
+      "triage": "Trier",
+      "title": "Demandes à trier",
+      "waiting": "Elles vous attendent",
+      "inFlight": "Sur le feu",
+      "nothingMoving": "Rien d’accepté ni en cours"
+    },
+    "ownerControls": {
+      "needsYes": "Celle-ci attend un oui",
+      "moveAlong": "La faire avancer",
+      "declined": "Refusée — plus rien à faire",
+      "accept": "L’accepter",
+      "moveTo": "Passer à « {status} »",
+      "decline": "Refuser",
+      "declineHelp": "Ça la clôt. La personne qui l’a demandée est prévenue.",
+      "declineConfirm": "Oui, la refuser"
+    },
+    "toast": {
+      "advanced": "« {title} » → {status} · {name} est au courant",
+      "declined": "Refusée · {name} est au courant",
+      "withdrawn": "{ref} retirée.",
+      "priorityUnchanged": "Déjà en priorité {priority}.",
+      "priorityChanged": "Priorité → {priority}.",
+      "sent": "Envoyé"
+    },
+    "problems": {
+      "notARequest": "Ce n’est pas une demande.",
+      "gone": "Cette demande n’existe plus.",
+      "ownerOnly": "Seule la personne qui s’occupe de l’imprimante fait avancer une demande.",
+      "requesterOnly": "Seule la personne qui l’a demandée peut la retirer.",
+      "alreadyStarted": {
+        "Accepted": "{ref} est déjà acceptée — demandez plutôt à {owner}.",
+        "InProgress": "{ref} est déjà en cours — demandez plutôt à {owner}.",
+        "Shipped": "{ref} est déjà livrée — demandez plutôt à {owner}.",
+        "Done": "{ref} est déjà terminée — demandez plutôt à {owner}."
+      },
+      "notAPriority": "Ce n’est pas une priorité.",
+      "reprioritiseRefused": "Seules la personne qui l’a demandée et celle qui s’occupe de l’imprimante peuvent en changer la priorité.",
+      "endOfLine": {
+        "Done": "Terminée, c’est le terminus.",
+        "Declined": "Refusée, c’est le terminus."
+      },
+      "cannotDecline": {
+        "Accepted": "Impossible de refuser une demande déjà acceptée.",
+        "InProgress": "Impossible de refuser une demande déjà en cours.",
+        "Shipped": "Impossible de refuser une demande déjà livrée.",
+        "Done": "Impossible de refuser une demande déjà terminée.",
+        "Declined": "Impossible de refuser une demande déjà refusée."
+      },
+      "titleShort": "Donnez-lui un titre — quelques mots suffisent.",
+      "titleLong": "Le titre doit tenir en moins de 120 caractères.",
+      "descriptionEmpty": "Dites ce que vous espérez.",
+      "descriptionLong": "Cette description est très longue.",
+      "commentEmpty": "Dites d’abord quelque chose.",
+      "commentLong": "C’est bien long pour un commentaire.",
+      "checkForm": "Vérifiez le formulaire.",
+      "checkAgain": "Vérifiez encore une fois."
+    }
   }
 }

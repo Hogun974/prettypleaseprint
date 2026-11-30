@@ -43,6 +43,12 @@ waiter would say, where one exists.
 | slicer | **trancheur** | The product keeps its name: *Ouvrir dans PrusaSlicer*. |
 | a file's size | **640 o, 1,2 Ko, 3,4 Mo** | Decimal comma, a no-break space before the unit (`units.bytes`). |
 | request statuses | **Demandée / Acceptée / En cours / Livrée / Terminée / Refusée** | *Une demande*, feminine. *Shipped* is *Livrée*. |
+| File the request / Filed | **Déposer la demande / Déposée** | A request is *déposée*; the idea in it is *glissée dans la boîte*. |
+| being built (the board's line for In progress) | **en cuisine** | |
+| Triage / Requests to triage | **Trier / Demandes à trier** | The owner's queue of feature requests. |
+| In flight | **Sur le feu** | Accepted or in progress. |
+| feature categories UI / API / Bug / Other | **Interface / API / Bug / Autre** | |
+| Hold on (a warning's heading) | **Un instant** | |
 | Priority low / medium / high | **basse / normale / haute** | *Normale*, not *moyenne*. |
 | nothing to phish | **rien à se faire voler** | *Hameçonner* is jargon to the people this is for. |
 | just now | **à l’instant** | |

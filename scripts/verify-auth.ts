@@ -929,6 +929,209 @@ async function main() {
     check(`Accept-Language "${header}": the rail, the form, a ticket and the pass read exactly the same English`,
           differ < 0, differ < 0 ? "" : firstDifference(visibleText(plainTrack[differ]!), visibleText(same[differ]!)));
   }
+  // The feature-request board (/frr) — the board, a request, filing one, the
+  // owner's triage — reads its words from messages/ too, and what its actions
+  // say back is written in the reader's language before it goes in the
+  // address. First the board with nothing of hers on it, then three requests
+  // of hers, filed three hours ago like the tickets above: one waiting, with
+  // a word from the owner; one being built; one declined. Deleted again at
+  // the end of this section.
+  const frrOfHers = await db.featureRequest.count({ where: { requesterId: aylaRow.id } });
+  const frrEmpty = frrOfHers === 0 ? visibleText(await asMember("/frr")) : null;
+  const frrAt = new Date(Date.now() - 3 * 3_600_000);
+  const frrAsked = await db.featureRequest.create({
+    data: {
+      title: "Language suite: a dark mode", description: "For the late shift.", requesterId: aylaRow.id,
+      priority: "medium", category: "ui", createdAt: frrAt, updatedAt: frrAt,
+    },
+  });
+  const frrBuilding = await db.featureRequest.create({
+    data: {
+      title: "Language suite: an export", description: "A CSV of the books.", requesterId: aylaRow.id,
+      status: "InProgress", priority: "medium", category: "api", createdAt: frrAt, updatedAt: frrAt,
+    },
+  });
+  const frrDeclined = await db.featureRequest.create({
+    data: {
+      title: "Language suite: a jukebox", description: "Music by the window.", requesterId: aylaRow.id,
+      status: "Declined", priority: "low", category: "bug", createdAt: frrAt, updatedAt: frrAt,
+    },
+  });
+  await db.featureComment.create({
+    data: { featureId: frrAsked.id, authorId: admin.id, body: "Which pages first?", createdAt: frrAt },
+  });
+  const FRR_IDS = [frrAsked.id, frrBuilding.id, frrDeclined.id];
+  const frrRef = (id: number) => `FRR-${100 + id}`;
+  if (frrEmpty === null) {
+    console.info(`  skip  she already has ${frrOfHers} feature requests, so the board cannot be seen empty here`);
+  } else {
+    const missing = [
+      "Feature requests", "What you've asked for", "+ New request", "Nothing here yet",
+      "The first idea goes on the board the moment you file it.",
+    ].filter((s) => !frrEmpty.includes(s));
+    check("the feature board with nothing on it: English word for word", missing.length === 0, `missing: ${missing.join(" | ")}`);
+  }
+  const ENGLISH_FRR: Array<[string, () => Promise<string>, string[]]> = [
+    ["the feature board, a member's", () => asMember("/frr"), [
+      "Feature requests", "What you've asked for",
+      `Ask for a change to Pretty Please Print, and follow it through the same stages a print goes through. ${printer} sees each one and moves it along.`,
+      "+ New request", "Priority", "Any", "Low", "Medium", "High", "Status", "Requested", "Accepted", "In progress",
+      "Shipped", "Done", "Declined", "Category", "UI", "API", "Bug", "Other", "Apply",
+      "waiting on a yes", "agreed, queued", "being built", "released — go and check",
+      frrRef(frrAsked.id), "Language suite: a dark mode", "3 hours ago", "Closed", "Language suite: a jukebox",
+    ]],
+    ["the feature board, filtered to nothing", () => asMember("/frr?status=Shipped"), [
+      "Nothing matches those filters", "Clear the filters to see everything.", "Clear",
+    ]],
+    ["the feature board, the owner's", () => asOwner("/frr"), [
+      "Everything asked for", "Triage", "+ New request", `${aylaRow.name} · 3 hours ago`,
+    ]],
+    ["filing a feature request", () => asMember("/frr/new"), [
+      "← Back to requests", "New request", "Ask for a feature",
+      `Say what you are hoping for and why. ${printer} sees it on the board and takes it from there.`,
+      "Title", "What & why", "Priority", "Low", "Medium", "High", "Category", "UI", "API", "Bug", "Other",
+      "File the request",
+    ]],
+    ["filing one, refused", () => asMember("/frr/new?error=Language+suite"), ["Hold on", "Language suite"]],
+    ["a member's feature request, just filed", () => asMember(`/frr/${frrAsked.id}?sent=1`), [
+      "← Back to requests", frrRef(frrAsked.id), "Requested", "Medium", "UI", "Language suite: a dark mode",
+      "For the late shift.", "Asked by", aylaRow.name, "Priority", "Category", "Filed", "3 hours ago",
+      "Change priority", "Low", "High", "Set", "Where it’s at", "Accepted", "In progress", "Shipped", "Done",
+      "now", "waiting", "Withdraw this request",
+      "This removes it and its conversation. Only while nobody has started on it.", "Yes, withdraw it",
+      "Talk it over", `${admin.name} · the printer · 3 hours ago`, "Which pages first?",
+      "Add to the conversation", "Send", `Filed · ${printer} has been notified`,
+    ]],
+    ["one being built, hers and the owner's", async () =>
+      (await asMember(`/frr/${frrBuilding.id}`)) + (await asOwner(`/frr/${frrBuilding.id}`)), [
+      "In progress", "API", "cleared", "now", "waiting", "Nothing said yet", "Move it along", "Move to Shipped",
+    ]],
+    ["a declined one, hers and the owner's", async () =>
+      (await asMember(`/frr/${frrDeclined.id}`)) + (await asOwner(`/frr/${frrDeclined.id}`)), [
+      "Declined", "Low", "Bug", "This one was declined 3 hours ago.", "Move it along", "Declined — nothing further",
+    ]],
+    ["the owner's copy of a request, with a refusal", () => asOwner(`/frr/${frrAsked.id}?error=Language+suite`), [
+      "This one needs a yes", "Hold on", "Language suite", "Accept it", "Decline",
+      "This closes it. The requester is told.", "Yes, decline it", "Talk it over",
+    ]],
+    ["the owner's triage", () => asOwner("/frr/queue"), [
+      "Feature requests", "Requests to triage", "Priority", "Any", "Status", "Category", "Apply", "Waiting on you",
+      frrRef(frrAsked.id), "Medium", "UI", "Language suite: a dark mode", "For the late shift.",
+      `${aylaRow.name} · 3 hours ago`, "Accept it", "Decline", "This closes it. The requester is told.",
+      "Yes, decline it", "In flight", frrRef(frrBuilding.id), "In progress", "Language suite: an export",
+      "Move to Shipped",
+    ]],
+    ["the owner's triage, nothing in flight", () => asOwner("/frr/queue?status=Requested"), [
+      "Waiting on you", "In flight", "Nothing accepted and in progress", "Clear",
+    ]],
+  ];
+  for (const [what, load, english] of ENGLISH_FRR) {
+    const text = visibleText(await load());
+    const missing = english.filter((s) => !text.includes(s));
+    check(`${what}: with no Accept-Language, English word for word`, missing.length === 0,
+          `missing: ${missing.join(" | ")}`);
+  }
+  const frrMemberPage = unescapeHtml(await asMember(`/frr/${frrAsked.id}`));
+  const frrOwnerPage = unescapeHtml(await asOwner(`/frr/${frrAsked.id}`));
+  const frrForm = unescapeHtml(await asMember("/frr/new"));
+  check("and in their attributes: the reply box names the owner or asks a question, the form's placeholders",
+        frrMemberPage.includes(`placeholder="Reply to ${printer}…"`) &&
+          frrOwnerPage.includes('placeholder="Ask a question, or say what you changed…"') &&
+          frrForm.includes('placeholder="A short summary"') &&
+          frrForm.includes(`placeholder="What you'd like, and what it would let you do."`));
+  for (const header of ["en-GB,en;q=0.9", "x-klingon"]) {
+    const paths: Array<[(p: string, h?: string) => Promise<string>, string]> = [
+      [asMember, "/frr"], [asMember, "/frr/new"], [asMember, `/frr/${frrAsked.id}`], [asOwner, "/frr/queue"],
+    ];
+    const same = await Promise.all(paths.map(([as, p]) => as(p, header)));
+    const plainFrr = await Promise.all(paths.map(([as, p]) => as(p)));
+    const differ = same.findIndex((page, i) => visibleText(page) !== visibleText(plainFrr[i]!) || htmlLang(page) !== "en");
+    check(`Accept-Language "${header}": the feature board, a request, the form and the triage read exactly the same English`,
+          differ < 0, differ < 0 ? "" : firstDifference(visibleText(plainFrr[differ]!), visibleText(same[differ]!)));
+  }
+
+  // What the board's actions say back. They redirect with a sentence in the
+  // address (`?toast=`, `?error=`), written in the language of whoever
+  // pressed the button: a member's choice, or the owner's browser. Each form
+  // is taken once off an English page — their hidden fields do not depend on
+  // the language — and posted as a browser without JavaScript posts it. A
+  // refusal is provoked by changing the id the form carries. Every change is
+  // put back, and the notifications they raise are cleared, so the next
+  // language sees the same thing.
+  const frrForms = {
+    priority: formContaining(frrMemberPage, 'name="priority"') ?? "",
+    comment: formContaining(frrMemberPage, 'name="featureId"') ?? "",
+    withdraw: formContaining(frrMemberPage, "Yes, withdraw it") ?? "",
+    file: formContaining(frrForm, 'name="description"') ?? "",
+    advance: formContaining(frrOwnerPage, "Accept it") ?? "",
+    decline: formContaining(frrOwnerPage, "Yes, decline it") ?? "",
+  };
+  check("the board's forms are all there to post", Object.values(frrForms).every((f) => f !== ""),
+        Object.entries(frrForms).filter(([, f]) => f === "").map(([k]) => k).join(", "));
+  const frrPost = async (who: Browser, path: string, form: string, values: Record<string, string>, acceptLanguage?: string) => {
+    const body = new FormData();
+    for (const tag of form.match(/<input\b[^>]*>/g) ?? []) {
+      if (!tag.includes('type="hidden"')) continue;
+      const name = /name="([^"]*)"/.exec(tag)?.[1];
+      const value = /value="([^"]*)"/.exec(tag)?.[1] ?? "";
+      if (name) body.append(unescapeHtml(name), unescapeHtml(value));
+    }
+    for (const [k, v] of Object.entries(values)) body.set(k, v);
+    const res = await who.raw(`${APP}${path}`, {
+      method: "POST", body, headers: acceptLanguage ? { "accept-language": acceptLanguage } : {},
+    });
+    const query = new URLSearchParams((res.headers.get("location") ?? "").split("?")[1] ?? "");
+    return query.get("toast") ?? query.get("error") ?? `(status ${res.status}, no sentence)`;
+  };
+  const frrSaysBack = async (memberAsks?: string, ownerAsks?: string) => {
+    const said = {
+      priority: await frrPost(member, `/frr/${frrAsked.id}`, frrForms.priority, { priority: "high" }, memberAsks),
+      unchanged: await frrPost(member, `/frr/${frrAsked.id}`, frrForms.priority, { priority: "high" }, memberAsks),
+      comment: await frrPost(member, `/frr/${frrAsked.id}`, frrForms.comment, { body: "Language suite: a reply" }, memberAsks),
+      withdrawRefused: await frrPost(member, `/frr/${frrAsked.id}`, frrForms.withdraw, { id: String(frrBuilding.id) }, memberAsks),
+      titleRefused: await frrPost(member, "/frr/new", frrForms.file,
+        { title: "ab", description: "Language suite", priority: "medium", category: "other" }, memberAsks),
+      advanced: await frrPost(ownerIn, `/frr/${frrAsked.id}`, frrForms.advance, {}, ownerAsks),
+      declineRefused: "",
+      declined: "",
+    };
+    await db.featureRequest.update({ where: { id: frrAsked.id }, data: { status: "Requested", priority: "medium" } });
+    said.declineRefused = await frrPost(ownerIn, `/frr/${frrAsked.id}`, frrForms.decline, { id: String(frrBuilding.id) }, ownerAsks);
+    said.declined = await frrPost(ownerIn, `/frr/${frrAsked.id}`, frrForms.decline, {}, ownerAsks);
+    await db.featureRequest.update({ where: { id: frrAsked.id }, data: { status: "Requested", updatedAt: frrAt } });
+    await db.featureComment.deleteMany({ where: { featureId: frrAsked.id, body: "Language suite: a reply" } });
+    await db.notification.deleteMany({ where: { featureId: { in: FRR_IDS } } });
+    return said;
+  };
+  // In English, byte for byte as the actions wrote it before.
+  const frrEnglish = await frrSaysBack();
+  const FRR_SAID_ENGLISH: Record<keyof typeof frrEnglish, string> = {
+    priority: "Priority → high.",
+    unchanged: "Already high priority.",
+    comment: "Sent",
+    withdrawRefused: `${frrRef(frrBuilding.id)} is already in progress — ask ${printer} instead.`,
+    titleRefused: "Give it a title — a few words is plenty.",
+    advanced: `“Language suite: a dark mode” → Accepted · ${aylaRow.name} notified`,
+    declineRefused: "Cannot decline a request that is already In progress.",
+    declined: `Declined · ${aylaRow.name} notified`,
+  };
+  const frrWrong = (Object.keys(FRR_SAID_ENGLISH) as Array<keyof typeof frrEnglish>)
+    .filter((k) => frrEnglish[k] !== FRR_SAID_ENGLISH[k]);
+  check("what the board's actions say back, and their refusals, are the same English sentences",
+        frrWrong.length === 0, frrWrong.map((k) => `${k}: "${frrEnglish[k]}" against "${FRR_SAID_ENGLISH[k]}"`).join(" | "));
+  // The owner's words on the board, read off the catalogue as the track's
+  // are: the triage (`frr.queue`), the owner's controls
+  // (`frr.ownerControls`), and every `….owner` line the board and the
+  // conversation pick for the owner.
+  const FRR_OWNER_ONLY = [
+    ...leavesOf("frr.queue"),
+    ...leavesOf("frr.ownerControls"),
+    ...[...leavesOf("frr"), ...leavesOf("conversation")].filter((k) => k.endsWith(".owner")),
+  ];
+  const frrSaid = (code: string, key: string, values: Record<string, string> = {}) =>
+    (createTranslator({ locale: code, messages: layOver(code, catalogue(code)) as never }) as unknown as
+      (key: string, values: Record<string, string>) => string)(key, values);
+
   // Two items in her Activity menu, for the times the header writes beside
   // them: one from three hours ago, one from just now. The menu opens on the
   // client, so the strings are in the page's payload rather than its text.
@@ -1080,6 +1283,65 @@ async function main() {
     check(`[${code}] the pass is in it as well, for the owner whose browser asks for it`, passMissing.length === 0,
           passMissing.map((k) => `${k} "${words(code, k)}"`).join(", "));
 
+    // The feature-request board, for the member who chose the language: the
+    // board, her request and the form, with words read from the file, and in
+    // the source of each none of the owner's words in it — the triage, the
+    // owner's controls, a line said only to the owner. Then the triage, for
+    // the owner whose browser asks for it.
+    const frrBoard = await asMember("/frr", other);
+    const frrPages: Array<[string, string, string[]]> = [
+      ["the feature board", frrBoard, [
+        "frr.kicker", "frr.board.title.member", "frr.board.newRequest", "frr.filter.apply", "frr.status.InProgress",
+        "frr.board.rail.Accepted", "frr.category.ui", "ticket.priority.medium", "frr.board.closed",
+      ]],
+      ["her feature request", await asMember(`/frr/${frrAsked.id}`, other), [
+        "frr.back", "frr.status.Requested", "frr.detail.askedBy", "frr.detail.whereItsAt", "frr.detail.step.now",
+        "frr.detail.withdraw", "frr.detail.withdrawHelp", "conversation.title", "conversation.send",
+      ]],
+      ["filing a feature request", await asMember("/frr/new", other), [
+        "frr.new.title", "frr.new.titleLabel", "frr.new.description", "frr.new.submit", "frr.category.other",
+        "ticket.priority.high",
+      ]],
+    ];
+    for (const [what, page, keys] of frrPages) {
+      const missing = missingWords(code, visibleText(page), keys);
+      check(`[${code}] ${what} is in it too`, htmlLang(page) === code && missing.length === 0,
+            `lang=${htmlLang(page)}; missing ${missing.map((k) => `${k} "${words(code, k)}"`).join(", ")}`);
+      const source = unescapeHtml(page).replace(/\s+/g, " ");
+      const lookedFor = FRR_OWNER_ONLY.filter((k) => readable(code, k));
+      const leaks = lookedFor.filter((k) => appears(source, words(code, k)));
+      check(`[${code}] …and its source carries none of the triage's or the owner's words in it (${lookedFor.length} looked for)`,
+            lookedFor.length >= 10 && leaks.length === 0, leaks.map((k) => `${k} "${words(code, k)}"`).join(", "));
+    }
+    check(`[${code}] the board's times are in it: "${threeHoursAgo(code)}"`,
+          visibleText(frrBoard).includes(threeHoursAgo(code)) && (code === "en" || !frrBoard.includes("3 hours ago")));
+    const triageMissing = missingWords(code, visibleText(await asOwner("/frr/queue", code)), [
+      "frr.queue.title", "frr.queue.waiting", "frr.queue.inFlight", "frr.ownerControls.accept",
+      "frr.ownerControls.decline", "frr.status.InProgress", "ticket.priority.medium",
+    ]);
+    check(`[${code}] the triage is in it as well, for the owner whose browser asks for it`, triageMissing.length === 0,
+          triageMissing.map((k) => `${k} "${words(code, k)}"`).join(", "));
+    // What the actions say back, in it: hers in the language she chose though
+    // her browser asks for another, the owner's in his browser's. Each
+    // expected sentence is formatted here from the file, laid over English.
+    const frrBack = await frrSaysBack(other, code);
+    const high = frrSaid(code, "ticket.priority.high").toLocaleLowerCase(code);
+    const FRR_SAID: Record<keyof typeof frrBack, string> = {
+      priority: frrSaid(code, "frr.toast.priorityChanged", { priority: high }),
+      unchanged: frrSaid(code, "frr.toast.priorityUnchanged", { priority: high }),
+      comment: frrSaid(code, "frr.toast.sent"),
+      withdrawRefused: frrSaid(code, "frr.problems.alreadyStarted.InProgress", { ref: frrRef(frrBuilding.id), owner: printer }),
+      titleRefused: frrSaid(code, "frr.problems.titleShort"),
+      advanced: frrSaid(code, "frr.toast.advanced", {
+        title: "Language suite: a dark mode", status: frrSaid(code, "frr.status.Accepted"), name: aylaRow.name,
+      }),
+      declineRefused: frrSaid(code, "frr.problems.cannotDecline.InProgress"),
+      declined: frrSaid(code, "frr.toast.declined", { name: aylaRow.name }),
+    };
+    const frrOff = (Object.keys(FRR_SAID) as Array<keyof typeof frrBack>).filter((k) => frrBack[k] !== FRR_SAID[k]);
+    check(`[${code}] what the board's actions say back is in it: "${frrBack.priority}", "${frrBack.withdrawRefused}"`,
+          frrOff.length === 0, frrOff.map((k) => `${k}: "${frrBack[k]}" against "${FRR_SAID[k]}"`).join(" | "));
+
     // A language saved and since removed — here, one there never was.
     await db.user.update({ where: { id: aylaRow.id }, data: { preferredLocale: "qaa" } });
     const passedOver = await board(code);
@@ -1089,6 +1351,8 @@ async function main() {
   await db.user.update({ where: { id: aylaRow.id }, data: { preferredLocale: null } });
   await db.notification.deleteMany({ where: { recipientId: aylaRow.id, text: { in: [TIMED, keyedText, ...UNUSABLE] } } });
   await db.story.deleteMany({ where: { id: { in: [trackStory.id, flaggedStory.id, bigStory.id] } } });
+  await db.notification.deleteMany({ where: { featureId: { in: FRR_IDS } } });
+  await db.featureRequest.deleteMany({ where: { id: { in: FRR_IDS } } });
 
   // The picker on /me: the files, each in its own name, and nothing else.
   const mePage = async () => (await member.go(`${APP}/me`)).text();
