@@ -1684,6 +1684,326 @@ async function main() {
   }
 
   // ------------------------------------------------------------------------
+  section("15b. the owner's back office: English word for word, and every file in messages/");
+  // Materials, Benefits, the guest list, By person and the audit log read
+  // their words from messages/ (`adminCatalog`, `adminBenefits`,
+  // `adminInvites`, `adminPrints`, `adminAudit`), and so do the sentences
+  // their actions send back. All of it is the owner's alone: no client group
+  // carries it, and the client components on these pages are handed their
+  // words as props. A fixture for every line a page draws only sometimes —
+  // a material with no colours and one off the shelf, a gradient and a
+  // "whatever" colour, a retired tip, a suspended member, an invitation
+  // still open, a ticket of hers — removed again at the end.
+  const { INVITE_TTL_DAYS } = await import("../src/lib/invites");
+  const { RESET_TTL_MINUTES } = await import("../src/lib/password-reset");
+  const { formatBytes } = await import("../src/lib/upload-limits");
+  // REFUSAL_ACTIONS in src/lib/dashboard.ts, which is server-only and cannot
+  // be imported here; the panels are counted the way it counts them.
+  const REFUSAL_ACTIONS = ["invite.rejected", "upload.rejected", "file.refused", "auth.sso_link_refused"];
+  const SUITE_PLA = "Suite PLA";
+  const pla = await db.catalogMaterial.create({
+    data: {
+      name: SUITE_PLA, sortOrder: 900,
+      colors: {
+        create: [
+          { name: "Slate", hex: "#4a5d78", style: "#4a5d78", mode: "solid", sortOrder: 0 },
+          { name: "Sunset", hex: "#e4322f", style: "linear-gradient(135deg, #e4322f, #f6c945)", mode: "gradient", sortOrder: 1 },
+          { name: "Surprise", hex: "#b6bcc2", style: "linear-gradient(135deg, #e4322f 0%, #2787c9 100%)", mode: "whatever", sortOrder: 2 },
+        ],
+      },
+    },
+  });
+  const asa = await db.catalogMaterial.create({ data: { name: "Suite ASA", active: false, sortOrder: 901 } });
+  const COFFEE = "Language suite: a coffee";
+  const coffee = await db.benefit.create({ data: { label: COFFEE, sortOrder: 900 } });
+  const tea = await db.benefit.create({ data: { label: "Language suite: a retired tea", active: false, sortOrder: 901 } });
+  const sam = await db.user.create({
+    data: { email: "suite-suspended@office.example", name: "Sam Suspended", initials: "SS", role: "client", banned: true },
+  });
+  const pending = (await createInvite({ email: "suite-pending@office.example", invitedById: admin.id })).invite;
+  const hers = await db.story.create({
+    data: {
+      title: "Language suite: by person", uploaderId: aylaRow.id,
+      material: "PETG", colorName: "Slate", colorHex: "#4a5d78", tip: "A beer",
+      quantity: 1, filename: "person.stl", fileSize: 1234, mimeType: "model/stl",
+      storageKey: "language-suite-person", dims: "10 × 10 × 10 mm",
+      createdAt: new Date(Date.now() - 3 * 3_600_000),
+    },
+  });
+  // Signed in now, so the guest list's actions find the sign-in fresh.
+  await clearRateLimit();
+  const office = new Browser();
+  await signInWithPassword(office, APP, "ruben", OWNER_PASSWORD);
+  check("the owner is signed in afresh for the back office", signedIn(office));
+  const asOffice = async (path: string) => (await office.go(`${APP}${path}`)).text();
+  const formWith = (html: string, markers: string[]) =>
+    (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).find((f) => markers.every((m) => f.includes(m))) ?? "";
+  const sentBack = (res: Response, kind: "toast" | "error") =>
+    new URL(res.headers.get("location") ?? "/", APP).searchParams.get(kind) ?? "";
+  const herFirst = aylaRow.name.split(" ")[0]!;
+
+  try {
+    // What these pages said before they read a catalogue, every sentence with
+    // its names and numbers in place.
+    const members = await db.user.count({ where: { role: "client" } });
+    const openInvites = (await db.invite.findMany({ orderBy: { createdAt: "desc" }, take: 100 }))
+      .filter((i) => !i.acceptedAt && !i.revokedAt && i.expiresAt.getTime() > Date.now()).length;
+    const hersCount = await db.story.count({ where: { uploaderId: aylaRow.id } });
+    const refusalsToday = await db.auditEvent.count({
+      where: { action: { in: [...REFUSAL_ACTIONS] }, at: { gt: new Date(Date.now() - 86_400_000) } },
+    });
+    const refused14 = {
+      days: 14,
+      total: await db.auditEvent.count({
+        where: { action: { in: REFUSAL_ACTIONS }, at: { gte: new Date(Date.now() - 14 * 86_400_000) } },
+      }),
+    };
+    const stats = {
+      total: await db.story.count(),
+      largestBytes: (await db.story.aggregate({ _max: { fileSize: true } }))._max.fileSize ?? 0,
+    };
+    const plural = (n: number, one: string, other: string) => `${n} ${n === 1 ? one : other}`;
+    const ENGLISH_OFFICE: Array<[string, string, string[]]> = [
+      ["Materials", "/admin/catalog", [
+        "Admin · what is on the shelf", "Materials & colours",
+        "Offer only combinations you can actually print today. Use the arrows to set the order shown on the request form. Turning something off hides it temporarily; removing it deletes the catalog entry and its colours. Old tickets are unchanged either way.",
+        "Add a material", "Add material", SUITE_PLA, "Available", "Turn off", "Remove", "Slate", "On", "Delete",
+        "Colour name", "Swatch", "Solid", "Gradient", "Whatever", "Colour", "From", "To", "Rainbow automatic", "Save",
+        "Add a colour", "Add", "Suite ASA", "Off shelf", "Turn on",
+        "No colours yet. This material will stay off the order form.",
+      ]],
+      ["Benefits", "/admin/benefits", [
+        "Benefits", "What’s in it for you",
+        "The tips people can offer when they ask for a print. Mark the ones you currently prefer — those are starred on the upload form so people know what you actually want. Retire one to take it off the list without touching past requests that offered it.",
+        "Add a benefit", "Add", "Save", "Mark preferred", "Retire", "Retired", "Restore",
+      ]],
+      ["the guest list", "/admin/invites", [
+        "Admin · who gets a table", "The guest list",
+        `${plural(members, "person", "people")} can send you models, and ${plural(openInvites, "invite is", "invites are")} still outstanding. Links expire after ${INVITE_TTL_DAYS} days and work exactly once.`,
+        "Invite someone", "They get a link that works once and expires in a week. There is no other way in.",
+        "Email", "Name (optional)", "Send the invite", "Who is in", "Their prints", "Forgotten password?",
+        `Mints a single-use link that lets ${herFirst} pick a new password, valid ${RESET_TTL_MINUTES} minutes. It does not sign anyone in, it signs ${herFirst} out everywhere, and it is recorded in the audit log.`,
+        "Reset password", "Revoke access?",
+        `Signs ${herFirst} out everywhere and refuses any new sign-in. Their tickets, comments and history stay exactly as they are, and you can restore access at any time. Recorded in the audit log.`,
+        `Revoke ${herFirst}'s access`, "Sam Suspended Suspended", "Suspended",
+        "Sam cannot sign in. Restoring lets them back in with the password or passkey they already had — nothing was deleted.",
+        "Restore Sam's access", "Invitations", "suite-pending@office.example", `invited by ${admin.name} · just now`,
+        "Pending", "expires in 7 days", "Send again", "Withdraw", "Accepted",
+      ]],
+      ["By person, nobody picked", "/admin/prints", [
+        "Admin · who sent what", "Prints by person",
+        "Pick one person or several to see everything they have uploaded, in any state — waiting, on the bed, finished or declined. Pick somebody again to take them out.",
+        "Nobody picked yet. Choose somebody above.", "you", "suspended",
+      ]],
+      ["By person, hers and Sam's", `/admin/prints?who=${aylaRow.id}&who=${sam.id}`, [
+        "Clear", `${plural(hersCount, "ticket", "tickets")} from ${aylaRow.name} and Sam Suspended`,
+        `PPP-${100 + hers.id} · ${aylaRow.name} · 1 print · PETG · 3 hours ago`, "Requested",
+      ]],
+      ["By person, Sam's alone", `/admin/prints?who=${sam.id}`, ["Nothing from Sam Suspended yet", "No uploads."]],
+      ["the audit log", "/admin/audit", [
+        "Admin · the record", "Audit log",
+        "Every action that changes who can get in, or what happens to someone’s model. Nothing here is ever edited or removed.",
+        ...(refusalsToday > 0
+          ? [`${plural(refusalsToday, "refusal", "refusals")} in the last day — worth a look if that is more than you expect.`]
+          : []),
+        "Everything", "Who got in", "Models", "Settings", "When Action Who What From",
+        `Last ${refused14.days} days`, "Anything being refused", refused14.total === 1 ? "1 refusal" : `${refused14.total} refusals`,
+        "On the board now", "Where the work is sitting", "Requested", "Accepted", "Printing", "Delivery", "Longest Usually",
+        "Usually is the median this stage has taken, measured off the trail. A queue that is deep but quick is not the same problem as one that is shallow and slow.",
+        `${plural(stats.total, "request", "requests")} in all`, "What gets asked for",
+        ...(stats.total > 0
+          ? ["Material", "Colour", `File size · largest ${formatBytes(stats.largestBytes)}`, "under 1 MB", "1 – 10 MB", "10 – 50 MB", "over 50 MB"]
+          : ["Nothing uploaded yet."]),
+      ]],
+      ["the audit log, who got in", "/admin/audit?lens=access", ["reason: no_link", "Showing the most recent"]],
+    ];
+    for (const [what, path, english] of ENGLISH_OFFICE) {
+      const text = visibleText(await asOffice(path));
+      const missing = english.filter((s) => !text.includes(s));
+      check(`${what}: with no Accept-Language, English word for word`, missing.length === 0, `missing: ${missing.join(" | ")}`);
+    }
+    const auditCount = await db.auditEvent.count();
+    check("the audit log counts what it shows, in English",
+          visibleText(await asOffice("/admin/audit")).includes(
+            `Showing the most recent ${Math.min(200, auditCount)}${auditCount >= 200 ? " of more" : ""}.`));
+    // Labels for assistive technology, and what the client editors are handed.
+    const shelf = unescapeHtml(await asOffice("/admin/catalog"));
+    const shelfLabels = [
+      `aria-label="Order ${SUITE_PLA}"`, `aria-label="Move ${SUITE_PLA} up"`, 'title="Move up"', 'title="Move down"',
+      `aria-label="Move Slate for ${SUITE_PLA} down"`, `aria-label="Edit material name ${SUITE_PLA}"`,
+      `aria-label="Material name for ${SUITE_PLA}"`, `aria-label="Edit Slate for ${SUITE_PLA}"`,
+      'aria-label="Colour value for Slate"', 'aria-label="Second gradient colour for Sunset"',
+      `aria-label="Remove Slate from ${SUITE_PLA}"`, 'placeholder="Signal orange"', 'aria-label="Colour"',
+      'placeholder="ASA"',
+    ].filter((s) => !shelf.includes(s));
+    check("…and in its attributes", shelfLabels.length === 0, `missing: ${shelfLabels.join(" | ")}`);
+    const shelfRaw = await asOffice("/admin/catalog");
+    check("…and the confirmations its buttons ask, handed to them",
+          handed(shelfRaw, `Remove Slate from ${SUITE_PLA}? Old tickets will be kept.`) &&
+            handed(shelfRaw, `Remove ${SUITE_PLA} and all of its colours? Old tickets will be kept.`));
+    const tips = unescapeHtml(await asOffice("/admin/benefits"));
+    check("Benefits' attributes, in English", tips.includes('placeholder="A round of coffees"') &&
+          tips.includes(`aria-label="Rename ${COFFEE}"`));
+    const guests = await asOffice("/admin/invites");
+    check("the guest list's, handed to its client components, in English",
+          handed(guests, "Hand this over — works once, expires in 7 days") &&
+            handed(guests, `Hand this over — works once, expires in ${RESET_TTL_MINUTES} minutes`) &&
+            handed(guests, "Sign-in link to pass on") && handed(guests, "Copied") && handed(guests, "Sending…") &&
+            handed(guests, "Minting…") && handed(guests, "Working…"));
+    check("By person's, in English", unescapeHtml(await asOffice("/admin/prints")).includes('aria-label="People"'));
+
+    // What the actions send back, in English: the catalogue's, Benefits' (a
+    // refusal from src/lib/benefits.ts, said through its key) and the guest
+    // list's (one from src/lib/invites.ts, the same way).
+    const toggleShelf = async (label: string) => {
+      const page = await asOffice("/admin/catalog");
+      return office.submit(`${APP}/admin/catalog`, formWith(page, [`value="${pla.id}"`, label]), {});
+    };
+    const offShelfToast = sentBack(await toggleShelf("Turn off"), "toast");
+    const onShelfToast = sentBack(await toggleShelf("Turn on"), "toast");
+    const dupShelf = sentBack(await office.submit(`${APP}/admin/catalog`,
+      formWith(await asOffice("/admin/catalog"), ['placeholder="ASA"']), { name: SUITE_PLA }), "error");
+    check("Materials' actions say what they did, in English",
+          offShelfToast === `${SUITE_PLA} is now unavailable.` && onShelfToast === `${SUITE_PLA} is now available.` &&
+            dupShelf === `${SUITE_PLA} is already in the catalog.`,
+          [offShelfToast, onShelfToast, dupShelf].join(" | "));
+    const prefer = async () => {
+      const page = await asOffice("/admin/benefits");
+      return sentBack(await office.submit(`${APP}/admin/benefits`, formWith(page, [`value="${coffee.id}"`, 'name="preferred"']), {}), "toast");
+    };
+    const preferredToast = await prefer();
+    const unpreferredToast = await prefer();
+    const dupTip = sentBack(await office.submit(`${APP}/admin/benefits`,
+      formWith(await asOffice("/admin/benefits"), ['placeholder="A round of coffees"']), { label: COFFEE }), "error");
+    check("Benefits' too, its refusals from the service included",
+          preferredToast === `“${COFFEE}” marked preferred` && unpreferredToast === `“${COFFEE}” no longer preferred` &&
+            dupTip === `“${COFFEE}” is already on the list.`,
+          [preferredToast, unpreferredToast, dupTip].join(" | "));
+    const inviteAs = async (email: string) => {
+      const page = await asOffice("/admin/invites");
+      return visibleText(await (await office.submit(`${APP}/admin/invites`, formWith(page, ['name="email"']), { email, name: "" })).text());
+    };
+    const already = await inviteAs(AYLA);
+    const notAnEmail = await inviteAs("not-an-address");
+    check("and the guest list's invitation form",
+          already.includes(`${AYLA} already has an account.`) && notAnEmail.includes("That does not look like an email address."),
+          `${already.slice(Math.max(0, already.indexOf("Hold on")), already.indexOf("Hold on") + 160)} | ` +
+            notAnEmail.slice(Math.max(0, notAnEmail.indexOf("Hold on")), notAnEmail.indexOf("Hold on") + 160));
+
+    // A service's key is data carried across a throw, not a type: one the
+    // catalogue lacks would quietly stay English. Every one of them is in it.
+    const spokenKeys = ["src/lib/benefits.ts", "src/lib/invites.ts"].flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/key: "([^"]+)"/g)].map((m) => m[1]!));
+    const unknownKeys = spokenKeys.filter((k) => typeof at(catalogue("en"), k) !== "string");
+    check(`the back office's services name only keys en.json has (${spokenKeys.length})`,
+          spokenKeys.length >= 9 && unknownKeys.length === 0, unknownKeys.join(", "));
+
+    for (const header of ["en-GB,en;q=0.9", "x-klingon"]) {
+      const paths = ["/admin/catalog", "/admin/benefits", "/admin/invites", `/admin/prints?who=${aylaRow.id}`, "/admin/audit"];
+      const differ: string[] = [];
+      for (const path of paths) {
+        const [same, plainPage] = [
+          await (await office.go(`${APP}${path}`, { headers: { "accept-language": header } })).text(),
+          await asOffice(path),
+        ];
+        if (htmlLang(same) !== "en" || visibleText(same) !== visibleText(plainPage)) {
+          differ.push(`${path}: ${firstDifference(visibleText(plainPage), visibleText(same))}`);
+        }
+      }
+      check(`Accept-Language "${header}": the back office reads exactly the same English`, differ.length === 0, differ.join(" | "));
+    }
+
+    // Then in every language there is, for an owner who chose it: each page
+    // in it, with words read from the file, and what its actions send back
+    // formatted from the same file — here, not by the app.
+    const OFFICE_ONLY = ["adminCatalog", "adminBenefits", "adminInvites", "adminPrints", "adminAudit"].flatMap(leavesOf);
+    for (const code of CODES) {
+      const sayIn = createTranslator({ locale: code, messages: layOver(code, catalogue(code)) as never }) as unknown as
+        (key: string, values?: Record<string, string | number>) => string;
+      const flat = (s: string) => s.replace(/\s+/g, " ");
+      await db.user.update({ where: { id: admin.id }, data: { preferredLocale: code } });
+      const OFFICE_PAGES: Array<[string, string, string[], string[]]> = [
+        ["Materials", "/admin/catalog",
+          ["adminCatalog.kicker", "adminCatalog.title", "adminCatalog.lead", "adminCatalog.addMaterial", "adminCatalog.available",
+           "adminCatalog.offShelf", "adminCatalog.turnOff", "adminCatalog.turnOn", "adminCatalog.noColours",
+           "adminCatalog.editor.swatch", "adminCatalog.editor.addColour", "adminCatalog.editor.colourName",
+           "adminCatalog.editor.rainbowShort"],
+          []],
+        ["Benefits", "/admin/benefits",
+          ["adminBenefits.kicker", "adminBenefits.title", "adminBenefits.lead", "adminBenefits.addLabel",
+           "adminBenefits.markPreferred", "adminBenefits.retire", "adminBenefits.retired", "adminBenefits.restore"],
+          []],
+        ["the guest list", "/admin/invites",
+          ["adminInvites.kicker", "adminInvites.title", "adminInvites.form.title", "adminInvites.form.lead", "adminInvites.whoIsIn",
+           "adminInvites.theirPrints", "adminInvites.invitations", "adminInvites.reset.summary", "adminInvites.access.revoke",
+           "adminInvites.access.suspended", "adminInvites.state.Pending", "adminInvites.state.Accepted"],
+          [sayIn("adminInvites.lead", { members, open: openInvites, days: INVITE_TTL_DAYS }),
+           sayIn("adminInvites.access.restoreName", { name: "Sam" })]],
+        ["By person", `/admin/prints?who=${aylaRow.id}`,
+          ["adminPrints.kicker", "adminPrints.title", "adminPrints.lead", "adminPrints.clear", "ticket.status.Requested"],
+          [sayIn("adminPrints.ticketsFrom", { count: hersCount, whose: aylaRow.name })]],
+        ["the audit log", "/admin/audit?lens=access",
+          ["adminAudit.kicker", "adminAudit.title", "adminAudit.lead", "adminAudit.lens.all", "adminAudit.lens.settings",
+           "adminAudit.column.when", "adminAudit.dashboard.refusals.title", "adminAudit.dashboard.stages.title",
+           "adminAudit.dashboard.stages.longest", "adminAudit.dashboard.mix.title"],
+          [sayIn("adminAudit.dashboard.mix.kicker", { count: stats.total }), sayIn("adminAudit.detail.reason", { value: "no_link" })]],
+      ];
+      for (const [what, path, keys, said] of OFFICE_PAGES) {
+        // The browser asks for another language: the owner's choice wins.
+        const page = await (await office.go(`${APP}${path}`, { headers: { "accept-language": CODES.find((c) => c !== code) ?? "qaa" } })).text();
+        const text = visibleText(page);
+        const missing = [
+          ...missingWords(code, text, keys).map((k) => `${k} "${words(code, k)}"`),
+          ...said.map(flat).filter((s) => !text.includes(s)),
+        ];
+        check(`[${code}] ${what} is in it, for the owner who chose it`, htmlLang(page) === code && missing.length === 0,
+              `lang=${htmlLang(page)}; missing ${missing.join(", ")}`);
+      }
+      const off = sentBack(await toggleShelf(words(code, "adminCatalog.turnOff")), "toast");
+      const on = sentBack(await toggleShelf(words(code, "adminCatalog.turnOn")), "toast");
+      const dup = sentBack(await office.submit(`${APP}/admin/catalog`,
+        formWith(await asOffice("/admin/catalog"), ['placeholder="ASA"']), { name: SUITE_PLA }), "error");
+      check(`[${code}] Materials' actions say it in it`,
+            off === sayIn("adminCatalog.toast.materialOff", { name: SUITE_PLA }) &&
+              on === sayIn("adminCatalog.toast.materialOn", { name: SUITE_PLA }) &&
+              dup === sayIn("adminCatalog.refused.materialTaken", { name: SUITE_PLA }),
+            [off, on, dup].join(" | "));
+      const liked = await prefer();
+      const unliked = await prefer();
+      const dupped = sentBack(await office.submit(`${APP}/admin/benefits`,
+        formWith(await asOffice("/admin/benefits"), [`placeholder="${words(code, "adminBenefits.addPlaceholder")}"`]), { label: COFFEE }), "error");
+      check(`[${code}] Benefits' too, the service's refusal said from its key`,
+            liked === sayIn("adminBenefits.toast.preferred", { label: COFFEE }) &&
+              unliked === sayIn("adminBenefits.toast.notPreferred", { label: COFFEE }) &&
+              dupped === sayIn("adminBenefits.refused.duplicate", { label: COFFEE }),
+            [liked, unliked, dupped].join(" | "));
+      const refusedInvite = await inviteAs(AYLA);
+      check(`[${code}] and the invitation form's refusal from the service`,
+            refusedInvite.includes(flat(sayIn("adminInvites.refused.alreadyMember", { email: AYLA }))),
+            refusedInvite.slice(Math.max(0, refusedInvite.indexOf(AYLA) - 40), refusedInvite.indexOf(AYLA) + 160));
+      // None of it ever reaches a member: no client group carries it. Looked
+      // for in her rail's and her request form's source, as whole words —
+      // the sentences only, since a single word ("Save", "Add") is everyone's.
+      const lookedFor = OFFICE_ONLY.filter((k) => readable(code, k) && words(code, k).split(" ").length >= 4);
+      const leaks: string[] = [];
+      for (const path of ["/board", "/upload"]) {
+        const source = unescapeHtml(await (await member.go(`${APP}${path}`, { headers: { "accept-language": code } })).text())
+          .replace(/\s+/g, " ");
+        leaks.push(...lookedFor.filter((k) => appears(source, words(code, k))).map((k) => `${path} ${k}`));
+      }
+      check(`[${code}] and a member's rail and request form carry none of it (${lookedFor.length} sentences looked for)`,
+            lookedFor.length >= 20 && leaks.length === 0, leaks.join(", "));
+    }
+  } finally {
+    await db.user.update({ where: { id: admin.id }, data: { preferredLocale: null } });
+    await db.story.delete({ where: { id: hers.id } });
+    await db.invite.delete({ where: { id: pending.id } });
+    await db.user.delete({ where: { id: sam.id } });
+    await db.benefit.deleteMany({ where: { id: { in: [coffee.id, tea.id] } } });
+    await db.catalogMaterial.deleteMany({ where: { id: { in: [pla.id, asa.id] } } });
+  }
+
+  // ------------------------------------------------------------------------
   section("16. themes: the person's, then the instance's, then the diner — written on <html> by the server");
   // The root layout writes the theme into the HTML the server sends. These
   // fetches run no script, so what they read is what a browser paints first:

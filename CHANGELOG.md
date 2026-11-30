@@ -105,6 +105,14 @@ Notable changes. Every entry names a released version; deployments pin
   times on those screens follow the same choice. English is unchanged. What
   a server action says back, the API's refusals and the Activity panel stay
   English for now.
+- **The owner's back office is in the owner's language** (#103). Materials,
+  Benefits, the guest list, By person and the audit log, with its three
+  panels, read their words from `messages/`, with French for all of them,
+  as the settings and Mail pages already do. What their actions say back —
+  a toast, a refusal, the invitation form's answer — comes in the same
+  language, and so do the statuses, quantities, times and sizes on those
+  pages. English is unchanged. The audit log's verbs and recorded values,
+  and the word heading a notice (*Hold on*, *Good*), stay English.
 
 ### Fixed
 

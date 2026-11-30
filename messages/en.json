@@ -675,6 +675,267 @@
       "pickFile": "Pick a file to continue."
     }
   },
+  "adminCatalog": {
+    "kicker": "Admin · what is on the shelf",
+    "title": "Materials & colours",
+    "lead": "Offer only combinations you can actually print today. Use the arrows to set the order shown on the request form. Turning something off hides it temporarily; removing it deletes the catalog entry and its colours. Old tickets are unchanged either way.",
+    "addMaterial": "Add a material",
+    "addMaterialButton": "Add material",
+    "order": "Order {name}",
+    "moveUp": "Move {name} up",
+    "moveUpTitle": "Move up",
+    "moveDown": "Move {name} down",
+    "moveDownTitle": "Move down",
+    "colorFor": "{color} for {material}",
+    "available": "Available",
+    "offShelf": "Off shelf",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "on": "On",
+    "off": "Off",
+    "noColours": "No colours yet. This material will stay off the order form.",
+    "editMaterial": "Edit material name {name}",
+    "materialNameFor": "Material name for {name}",
+    "save": "Save",
+    "editor": {
+      "removeColorConfirm": "Remove {name} from {material}? Old tickets will be kept.",
+      "removeColorLabel": "Remove {name} from {material}",
+      "delete": "Delete",
+      "removeMaterialConfirm": "Remove {name} and all of its colours? Old tickets will be kept.",
+      "remove": "Remove",
+      "editColor": "Edit {name} for {material}",
+      "colourName": "Colour name",
+      "swatch": "Swatch",
+      "solid": "Solid",
+      "gradient": "Gradient",
+      "whatever": "Whatever",
+      "from": "From",
+      "to": "To",
+      "colour": "Colour",
+      "colourValueFor": "Colour value for {name}",
+      "secondColourFor": "Second gradient colour for {name}",
+      "secondColour": "Second gradient colour",
+      "rainbowShort": "Rainbow automatic",
+      "rainbow": "Rainbow chosen automatically",
+      "save": "Save",
+      "addColour": "Add a colour",
+      "addColourPlaceholder": "Signal orange",
+      "add": "Add"
+    },
+    "toast": {
+      "materialAdded": "{name} added. Give it at least one colour to offer it.",
+      "materialOn": "{name} is now available.",
+      "materialOff": "{name} is now unavailable.",
+      "materialRenamed": "{from} renamed to {to}.",
+      "materialRemoved": "{name} and its colours were removed. Old tickets are unchanged.",
+      "materialUp": "{name} moved up.",
+      "materialDown": "{name} moved down.",
+      "colourAdded": "{name} added to {material}.",
+      "colourUpdated": "{name} updated for {material}.",
+      "colourOn": "{name} is now available for {material}.",
+      "colourOff": "{name} is now unavailable for {material}.",
+      "colourRemoved": "{name} was removed from {material}. Old tickets are unchanged.",
+      "colourUp": "{name} moved up for {material}.",
+      "colourDown": "{name} moved down for {material}."
+    },
+    "refused": {
+      "colourName": "Give the colour a name between 1 and 40 characters.",
+      "swatch": "Choose a valid swatch type.",
+      "colour": "Choose a valid colour.",
+      "secondColour": "Choose a valid second gradient colour.",
+      "materialName": "Material names must be between 1 and 40 characters.",
+      "materialTaken": "{name} is already in the catalog.",
+      "materialGone": "That material no longer exists.",
+      "direction": "Choose a valid direction.",
+      "materialAtEnd": "That material is already at the end of the list.",
+      "colourTaken": "{material} already has a colour named {name}.",
+      "colourGone": "That colour no longer exists.",
+      "colourAtEnd": "That colour is already at the end of the list."
+    }
+  },
+  "adminPrints": {
+    "kicker": "Admin · who sent what",
+    "title": "Prints by person",
+    "lead": "Pick one person or several to see everything they have uploaded, in any state — waiting, on the bed, finished or declined. Pick somebody again to take them out.",
+    "people": "People",
+    "you": "you",
+    "suspended": "suspended",
+    "clear": "Clear",
+    "nobody": "Nobody picked yet. Choose somebody above.",
+    "and": "and",
+    "nothingFrom": "Nothing from {whose} yet",
+    "ticketsFrom": "{count, plural, one {{count} ticket} other {{count} tickets}} from {whose}",
+    "noUploads": "No uploads.",
+    "nothingOlder": "Nothing older than that.",
+    "older": "Older tickets"
+  },
+  "adminBenefits": {
+    "kicker": "Benefits",
+    "title": "What’s in it for you",
+    "lead": "The tips people can offer when they ask for a print. Mark the ones you currently prefer — those are starred on the upload form so people know what you actually want. Retire one to take it off the list without touching past requests that offered it.",
+    "addLabel": "Add a benefit",
+    "addPlaceholder": "A round of coffees",
+    "add": "Add",
+    "rename": "Rename {label}",
+    "save": "Save",
+    "preferred": "★ Preferred",
+    "markPreferred": "Mark preferred",
+    "retire": "Retire",
+    "empty": "No benefits on the list — add one above, or nobody can offer a tip.",
+    "retired": "Retired",
+    "restore": "Restore",
+    "toast": {
+      "added": "Added “{label}”",
+      "renamed": "Renamed to “{label}”",
+      "preferred": "“{label}” marked preferred",
+      "notPreferred": "“{label}” no longer preferred",
+      "restored": "“{label}” back on the list",
+      "retired": "“{label}” retired"
+    },
+    "refused": {
+      "noName": "Give the benefit a name.",
+      "tooLong": "Keep it short — under 80 characters.",
+      "checkName": "Check the name.",
+      "ownerOnly": "Only the printer owner manages benefits.",
+      "duplicate": "“{label}” is already on the list.",
+      "gone": "That benefit no longer exists."
+    }
+  },
+  "adminInvites": {
+    "kicker": "Admin · who gets a table",
+    "title": "The guest list",
+    "lead": "{members, plural, one {{members} person} other {{members} people}} can send you models, and {open, plural, one {{open} invite is} other {{open} invites are}} still outstanding. Links expire after {days} days and work exactly once.",
+    "whoIsIn": "Who is in",
+    "suspended": "Suspended",
+    "theirPrints": "Their prints",
+    "invitations": "Invitations",
+    "none": "Nobody yet. The office is very quiet.",
+    "invitedBy": "invited by {name} · {when}",
+    "state": {
+      "Pending": "Pending",
+      "Accepted": "Accepted",
+      "Revoked": "Revoked",
+      "Expired": "Expired"
+    },
+    "expires": "expires {when}",
+    "joined": "joined {when}",
+    "sendAgain": "Send again",
+    "withdraw": "Withdraw",
+    "form": {
+      "title": "Invite someone",
+      "lead": "They get a link that works once and expires in a week. There is no other way in.",
+      "email": "Email",
+      "name": "Name (optional)",
+      "send": "Send the invite",
+      "sending": "Sending…",
+      "emailed": "Sent · {email} has been emailed a link",
+      "created": "Invite created for {email}",
+      "note": "works once, expires in 7 days"
+    },
+    "handover": {
+      "title": "Hand this over — {note}",
+      "link": "Sign-in link to pass on",
+      "copy": "Copy",
+      "copied": "Copied",
+      "help": "Nobody was emailed — there is no mail server configured. Send this to them however you normally would."
+    },
+    "reset": {
+      "summary": "Forgotten password?",
+      "help": "Mints a single-use link that lets {name} pick a new password, valid {minutes} minutes. It does not sign anyone in, it signs {name} out everywhere, and it is recorded in the audit log.",
+      "submit": "Reset password",
+      "working": "Minting…",
+      "sent": "Sent to {email}. The link is inside the message and nowhere else — not even here.",
+      "note": "works once, expires in {minutes} minutes"
+    },
+    "access": {
+      "revoke": "Revoke access?",
+      "suspended": "Suspended",
+      "revokeHelp": "Signs {name} out everywhere and refuses any new sign-in. Their tickets, comments and history stay exactly as they are, and you can restore access at any time. Recorded in the audit log.",
+      "suspendedHelp": "{name} cannot sign in. Restoring lets them back in with the password or passkey they already had — nothing was deleted.",
+      "revokeName": "Revoke {name}'s access",
+      "restoreName": "Restore {name}'s access",
+      "working": "Working…"
+    },
+    "refused": {
+      "alreadyMember": "{email} already has an account.",
+      "alreadyInvited": "{email} already has an invite that has not been used yet.",
+      "notOpen": "That invite is no longer open.",
+      "notAnEmail": "That does not look like an email address.",
+      "checkForm": "Check the form.",
+      "waiting": "That address already has an invite waiting.",
+      "notSent": "The invite could not be sent. Check the mail transport and try again.",
+      "noSuchMember": "No such member.",
+      "linkFailed": "That link could not be created. Try again.",
+      "ownerStays": "The printer owner cannot be suspended — that would lock the app."
+    }
+  },
+  "adminAudit": {
+    "kicker": "Admin · the record",
+    "title": "Audit log",
+    "lead": "Every action that changes who can get in, or what happens to someone’s model. Nothing here is ever edited or removed.",
+    "refusalsToday": "{count, plural, one {{count} refusal in the last day} other {{count} refusals in the last day}}",
+    "worthALook": "— worth a look if that is more than you expect.",
+    "lens": {
+      "all": "Everything",
+      "access": "Who got in",
+      "uploads": "Models",
+      "settings": "Settings"
+    },
+    "column": {
+      "when": "When",
+      "action": "Action",
+      "who": "Who",
+      "what": "What",
+      "from": "From"
+    },
+    "empty": "Nothing recorded yet.",
+    "detail": {
+      "reason": "reason: {value}",
+      "title": "title: {value}",
+      "filename": "filename: {value}",
+      "format": "format: {value}",
+      "dims": "dims: {value}",
+      "role": "role: {value}"
+    },
+    "showing": "Showing the most recent {count}.",
+    "showingOfMore": "Showing the most recent {count} of more.",
+    "dashboard": {
+      "unit": {
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} d"
+      },
+      "size": {
+        "under1": "under 1 MB",
+        "1to10": "1 – 10 MB",
+        "10to50": "10 – 50 MB",
+        "over50": "over 50 MB"
+      },
+      "refusals": {
+        "kicker": "Last {days} days",
+        "title": "Anything being refused",
+        "one": "refusal",
+        "many": "refusals",
+        "none": "Nothing was turned away. That is the expected reading — this panel is here for the week it is not.",
+        "someone": "someone"
+      },
+      "stages": {
+        "kicker": "On the board now",
+        "title": "Where the work is sitting",
+        "longest": "Longest",
+        "usually": "Usually",
+        "usuallyHelp": "<em>Usually</em> is the median this stage has taken, measured off the trail. A queue that is deep but quick is not the same problem as one that is shallow and slow."
+      },
+      "mix": {
+        "kicker": "{count, plural, one {{count} request in all} other {{count} requests in all}}",
+        "title": "What gets asked for",
+        "empty": "Nothing uploaded yet.",
+        "material": "Material",
+        "colour": "Colour",
+        "size": "File size · largest {largest}"
+      }
+    }
+  },
   "auth": {
     "goSignIn": "Go to sign in →",
     "notice": {

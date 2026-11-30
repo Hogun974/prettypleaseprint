@@ -64,6 +64,14 @@ waiter would say, where one exists.
 | just now | **à l’instant** | |
 | Subject (of an email) | **Objet** | |
 | test message | **message d’essai** | |
+| Admin · what is on the shelf (Materials kicker) | **Admin · ce qu’il y a en réserve** | The stock in the back, not *l’étagère*. |
+| Off shelf / Available (a material) | **Hors carte / Disponible** | *Hors carte*, the menu's word: off the menu for now, still in the kitchen. |
+| who gets a table (the guest list's kicker) | **qui a sa table** | |
+| revoke / restore access | **couper / rendre l’accès** | Said of the access, never of the person, so nothing agrees with `{name}`. |
+| hand this over (a link with no mail server) | **à transmettre** | |
+| Audit log / the record | **Journal / le registre** | *Journal* in the menu, *le registre* the kicker. A row is *consigné dans le journal*. |
+| refusal (audit) | **refus** | Invariable: *1 refus, 3 refus*. |
+| min / h / d (a stage's duration) | **min / h / j** | A no-break space before the unit, as for sizes. |
 | Diner / Diner after hours (the themes) | **Le diner, de jour / Le diner, de nuit** | *Diner* without a circumflex: the American restaurant. *Dîner* is the meal. |
 | Follow the system (theme) | **Suivre le système** | Beside *Suivre mon navigateur* for the language. |
 
