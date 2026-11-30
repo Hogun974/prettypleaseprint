@@ -891,7 +891,7 @@ async function main() {
   // Rendered here, in process, against the code each message replaced.
   const { createTranslator } = await import("next-intl");
   const { quantityText } = await import("../src/lib/catalog");
-  const english = createTranslator({ locale: "en", messages: catalogue("en") as never }) as unknown as
+  const englishCounts = createTranslator({ locale: "en", messages: catalogue("en") as never }) as unknown as
     (key: string, values: { count: number }) => string;
   const OLD_COUNTS: Array<[string, (n: number) => string]> = [
     ["ticket.quantity", quantityText],
@@ -900,8 +900,8 @@ async function main() {
   ];
   const countsDiffer = OLD_COUNTS.flatMap(([key, old]) =>
     [0, 1, 2, 999, 1000, 12345]
-      .filter((n) => english(key, { count: n }) !== old(n))
-      .map((n) => `${key} at ${n}: "${english(key, { count: n })}" against "${old(n)}"`));
+      .filter((n) => englishCounts(key, { count: n }) !== old(n))
+      .map((n) => `${key} at ${n}: "${englishCounts(key, { count: n })}" against "${old(n)}"`));
   check("English counts read exactly as before, thousands included (\"1000 prints\")",
         countsDiffer.length === 0, countsDiffer.join(" | "));
   // What the browser fills in by itself — placeholders and labels — is in
@@ -948,7 +948,6 @@ async function main() {
   // from before keys were stored), and two whose key cannot be used, show
   // their stored English in every language. What each language says is
   // formatted here from its own file, laid over English, not by the app.
-  const { createTranslator } = await import("next-intl");
   const { notificationText, storedMessage } = await import("../src/lib/notification-message");
   const { english } = await import("../src/i18n/catalogue");
   // A title with every character the page's payload escapes, so that the
