@@ -32,6 +32,10 @@
  * depends on who is looking (`board.kicker.owner`, `conversation.placeholder.owner`).
  * verify:auth reads a member's rail and ticket for them, in every language.
  *
+ * The feature-request board (/frr) sends none: the board, a request, the form
+ * to file one and the owner's triage are server components throughout, so
+ * `frr` in messages/ is read on the server only.
+ *
  * A client component that asks for a group not listed here would render the
  * key's name. `npm run check:messages` reads every `useTranslations("…")` in a
  * "use client" file and fails when one is not covered, so add the group here

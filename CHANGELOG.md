@@ -27,6 +27,12 @@ Notable changes. Every entry names a released version; deployments pin
   `error` sees exactly what it did before. English is unchanged, word for
   word.
 
+- **The feature-request board is in the reader's language** (#103). The
+  board, a request, filing one and the owner's triage read their words from
+  `messages/`, with French for all of them, and so do what their actions say
+  back: a toast, or a refusal such as "FRR-104 is already in progress". The
+  JSON API still answers with the English sentence. English is unchanged.
+
 - **Diner after hours, a dark theme** (#105). The same diner at night: a dark
   walnut counter, the neon still lit, the header's band still the darkest
   thing on the page. Each person picks on their profile — the instance's
