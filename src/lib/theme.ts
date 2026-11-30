@@ -31,6 +31,12 @@ export const THEMES = [
     name: "Diner after hours",
     description: "The same diner at night: a dark counter, the neon still lit.",
   },
+  // Fork only: see-through panels over a colourful room (src/app/themes/glass.css).
+  {
+    id: "glass",
+    name: "Glass",
+    description: "See-through liquid glass over a bright, colourful room.",
+  },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -58,6 +64,7 @@ export const BUILT_IN_THEME = "diner" satisfies ThemeId;
 export const THEME_KEY = {
   diner: "diner",
   "after-hours": "afterHours",
+  glass: "glass",
   auto: "auto",
 } as const satisfies Record<ThemeChoice, string>;
 

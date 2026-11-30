@@ -461,7 +461,7 @@ function theRule() {
           resolveTheme({ preference: "auto", instanceDefault: others[0] }) === "auto");
   check("a person's choice this build has no theme for falls through to the instance's",
         resolveTheme({ preference: "neon", instanceDefault: others[0] }) === others[0] &&
-          resolveTheme({ preference: "neon", instanceDefault: "glass" }) === BUILT_IN_THEME);
+          resolveTheme({ preference: "neon", instanceDefault: "neon" }) === BUILT_IN_THEME);
   const pinnedTheme = resolveSettings({ ...stored, defaultTheme: others[0] }, { DEFAULT_THEME: "auto" });
   check("DEFAULT_THEME beats the saved one, and locks the field",
         pinnedTheme.defaultTheme.value === "auto" && pinnedTheme.defaultTheme.source === "env" &&
