@@ -8,6 +8,7 @@ import { RESET_TTL_MINUTES } from "@/lib/password-reset";
 import { getTranslations } from "next-intl/server";
 import { authMethods, oidcConfig } from "@/lib/auth-methods";
 import { currentIssuerAccounts } from "@/lib/oidc-flow";
+import { relativeTimeVoice } from "@/i18n/server";
 import { AppHeader } from "@/components/app-header";
 import { Kicker, Notice, StatusChip } from "@/components/ui";
 import { InviteForm } from "./invite-form";
@@ -35,7 +36,13 @@ const CHIP: Record<State, string> = {
   Expired: "bg-sun text-ink",
 };
 
-function relative(date: Date): string {
+/**
+ * Its own units rather than `relativeTime`'s — no weeks, so an invitation
+ * reads "expires in 7 days" — in the reader's language: `Intl` in the
+ * request's locale, and the catalogue's `time.justNow` for the first minute.
+ * In English, exactly what it wrote before languages existed.
+ */
+function relative(date: Date, voice: { locale: string; justNow: string }): string {
   const diff = date.getTime() - Date.now();
   const abs = Math.abs(diff);
   const day = 86_400_000;
@@ -46,15 +53,56 @@ function relative(date: Date): string {
     [3_600_000, "hour"],
     [60_000, "minute"],
   ];
-  const fmt = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const fmt = new Intl.RelativeTimeFormat(voice.locale, { numeric: "auto" });
   for (const [ms, unit] of units) {
     if (abs >= ms) return fmt.format(Math.round(diff / ms), unit);
   }
-  return "just now";
+  return voice.justNow;
 }
 
+/**
+ * The guest list. Its words are `adminInvites` in messages/, owner-only, read
+ * here on the server. The form, the reset and the access controls are client
+ * components, so the page says their words and hands them down as props
+ * rather than sending a group (src/i18n/client-groups.ts); what their actions
+ * answer, the actions say in the owner's language (./actions.ts).
+ */
 export default async function InvitesPage() {
-  const admin = await requireAdmin();
+  const [admin, t, voice] = await Promise.all([
+    requireAdmin(),
+    getTranslations("adminInvites"),
+    relativeTimeVoice(),
+  ]);
+  const ago = (date: Date) => relative(date, voice);
+  const handover = (note: string) => ({
+    title: t("handover.title", { note }),
+    link: t("handover.link"),
+    copy: t("handover.copy"),
+    copied: t("handover.copied"),
+    help: t("handover.help"),
+  });
+  const inviteLabels = {
+    title: t("form.title"),
+    lead: t("form.lead"),
+    email: t("form.email"),
+    name: t("form.name"),
+    send: t("form.send"),
+    sending: t("form.sending"),
+    handover: handover(t("form.note")),
+  };
+  const resetLabels = (name: string) => ({
+    summary: t("reset.summary"),
+    help: t("reset.help", { name, minutes: RESET_TTL_MINUTES }),
+    submit: t("reset.submit"),
+    working: t("reset.working"),
+    handover: handover(t("reset.note", { minutes: RESET_TTL_MINUTES })),
+  });
+  const accessLabels = (name: string, suspended: boolean) => ({
+    summary: suspended ? t("access.suspended") : t("access.revoke"),
+    help: suspended ? t("access.suspendedHelp", { name }) : t("access.revokeHelp", { name }),
+    submit: suspended ? t("access.restoreName", { name }) : t("access.revokeName", { name }),
+    working: t("access.working"),
+  });
 
   const [invites, memberList] = await Promise.all([
     db.invite.findMany({
@@ -93,23 +141,20 @@ export default async function InvitesPage() {
             </Notice>
           </div>
         )}
-        <Kicker>Admin · who gets a table</Kicker>
+        <Kicker>{t("kicker")}</Kicker>
         <h1 className="m-0 mb-[13.2px] text-[46px] leading-[0.98] text-ink">
-          The guest list
+          {t("title")}
         </h1>
         <p className="m-0 mb-[26.4px] max-w-[620px] text-[16.5px] leading-[1.5] text-ink-2 text-pretty">
-          {members} {members === 1 ? "person" : "people"} can send you models, and{" "}
-          {open.length} {open.length === 1 ? "invite is" : "invites are"} still
-          outstanding. Links expire after {INVITE_TTL_DAYS} days and work exactly
-          once.
+          {t("lead", { members, open: open.length, days: INVITE_TTL_DAYS })}
         </p>
 
-        <InviteForm />
+        <InviteForm labels={inviteLabels} />
 
         {memberList.length > 0 && (
           <>
             <h2 className="mb-[13.2px] mt-[35.2px] font-display text-[26px] text-ink">
-              Who is in
+              {t("whoIsIn")}
             </h2>
             <div className="overflow-hidden rounded-panel border-[3px] border-ink bg-porcelain shadow-stamp">
               {memberList.map((m, i) => (
@@ -130,7 +175,7 @@ export default async function InvitesPage() {
                       {m.name}
                       {m.banned && (
                         <span className="ml-[8px] rounded-chip border-2 border-ink bg-cream-3 px-[8px] py-[1px] font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-ink-2">
-                          Suspended
+                          {t("suspended")}
                         </span>
                       )}
                     </p>
@@ -143,21 +188,20 @@ export default async function InvitesPage() {
                       href={`/admin/prints?who=${encodeURIComponent(m.id)}`}
                       className="stamp rounded-chip border-[3px] border-ink bg-porcelain px-[13.2px] py-[6px] text-[13px] font-bold text-ink hover:bg-sun"
                     >
-                      Their prints
+                      {t("theirPrints")}
                     </Link>
                     {/* No passwords, no resets: with local sign-in off the
                         link this mints would lead to an endpoint that refuses. */}
                     {authMethods().local && (
                       <ResetPassword
                         userId={m.id}
-                        name={m.name.split(" ")[0] ?? m.name}
-                        expiresInMinutes={RESET_TTL_MINUTES}
+                        labels={resetLabels(m.name.split(" ")[0] ?? m.name)}
                       />
                     )}
                     <MemberAccess
                       userId={m.id}
-                      name={m.name.split(" ")[0] ?? m.name}
                       suspended={m.banned === true}
+                      labels={accessLabels(m.name.split(" ")[0] ?? m.name, m.banned === true)}
                     />
                   </div>
                 </div>
@@ -167,13 +211,13 @@ export default async function InvitesPage() {
         )}
 
         <h2 className="mb-[13.2px] mt-[35.2px] font-display text-[26px] text-ink">
-          Invitations
+          {t("invitations")}
         </h2>
 
         <div className="rounded-panel border-[3px] border-ink bg-porcelain px-[22px] pb-[22px] pt-[8.8px] shadow-stamp">
           {invites.length === 0 && (
             <p className="py-[17.6px] font-mono text-[12px] uppercase text-ink-3">
-              Nobody yet. The office is very quiet.
+              {t("none")}
             </p>
           )}
 
@@ -188,21 +232,21 @@ export default async function InvitesPage() {
                   <div className="font-mono text-[15px] font-bold text-ink">{invite.email}</div>
                   <div className="mt-[3px] text-[13px] text-ink-3">
                     {invite.name ? `${invite.name} · ` : ""}
-                    invited by {invite.invitedBy.name} · {relative(invite.createdAt)}
+                    {t("invitedBy", { name: invite.invitedBy.name, when: ago(invite.createdAt) })}
                   </div>
                 </div>
 
                 <span
                   className={`rounded-chip border-2 border-ink px-[11px] py-[3px] font-mono text-[11.5px] font-bold uppercase tracking-[0.06em] ${CHIP[state]}`}
                 >
-                  {state}
+                  {t(`state.${state}`)}
                 </span>
 
                 <div className="w-[150px] font-mono text-[11.5px] uppercase text-ink-3">
                   {state === "Pending"
-                    ? `expires ${relative(invite.expiresAt)}`
+                    ? t("expires", { when: ago(invite.expiresAt) })
                     : state === "Accepted"
-                      ? `joined ${relative(invite.acceptedAt!)}`
+                      ? t("joined", { when: ago(invite.acceptedAt!) })
                       : ""}
                 </div>
 
@@ -214,7 +258,7 @@ export default async function InvitesPage() {
                         type="submit"
                         className="stamp cursor-pointer rounded-chip border-[3px] border-ink bg-aqua px-[15px] py-[6px] font-mono text-[11.5px] font-bold uppercase text-ink hover:bg-sun"
                       >
-                        Send again
+                        {t("sendAgain")}
                       </button>
                     </form>
                     {/* Carries the same keyline as its neighbour. It used to be
@@ -229,7 +273,7 @@ export default async function InvitesPage() {
                         type="submit"
                         className="stamp cursor-pointer rounded-chip border-[3px] border-ink bg-cherry-wash px-[15px] py-[6px] font-mono text-[11.5px] font-bold uppercase text-cherry-dk hover:bg-cherry hover:text-cream"
                       >
-                        Withdraw
+                        {t("withdraw")}
                       </button>
                     </form>
                   </div>

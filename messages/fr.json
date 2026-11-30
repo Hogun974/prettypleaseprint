@@ -603,5 +603,266 @@
       "cancel": "Annuler",
       "pickFile": "Choisissez un fichier pour continuer."
     }
+  },
+  "adminCatalog": {
+    "kicker": "Admin · ce qu’il y a en réserve",
+    "title": "Matières et couleurs",
+    "lead": "Ne proposez que les combinaisons que vous pouvez vraiment imprimer aujourd’hui. Les flèches règlent l’ordre affiché sur le formulaire de commande. Désactiver une entrée la masque un temps ; la supprimer retire du catalogue la matière et ses couleurs. Les anciens tickets restent tels quels dans les deux cas.",
+    "addMaterial": "Ajouter une matière",
+    "addMaterialButton": "Ajouter la matière",
+    "order": "Ordre pour {name}",
+    "moveUp": "Monter {name}",
+    "moveUpTitle": "Monter",
+    "moveDown": "Descendre {name}",
+    "moveDownTitle": "Descendre",
+    "colorFor": "{color} en {material}",
+    "available": "Disponible",
+    "offShelf": "Hors carte",
+    "turnOff": "Désactiver",
+    "turnOn": "Activer",
+    "on": "Active",
+    "off": "Inactive",
+    "noColours": "Pas encore de couleur. Cette matière restera absente du formulaire de commande.",
+    "editMaterial": "Renommer la matière {name}",
+    "materialNameFor": "Nom de la matière {name}",
+    "save": "Enregistrer",
+    "editor": {
+      "removeColorConfirm": "Retirer {name} de {material} ? Les anciens tickets seront conservés.",
+      "removeColorLabel": "Retirer {name} de {material}",
+      "delete": "Supprimer",
+      "removeMaterialConfirm": "Retirer {name} et toutes ses couleurs ? Les anciens tickets seront conservés.",
+      "remove": "Retirer",
+      "editColor": "Modifier {name} en {material}",
+      "colourName": "Nom de la couleur",
+      "swatch": "Pastille",
+      "solid": "Unie",
+      "gradient": "Dégradé",
+      "whatever": "Au choix",
+      "from": "De",
+      "to": "À",
+      "colour": "Couleur",
+      "colourValueFor": "Teinte pour {name}",
+      "secondColourFor": "Seconde teinte du dégradé pour {name}",
+      "secondColour": "Seconde teinte du dégradé",
+      "rainbowShort": "Arc-en-ciel auto",
+      "rainbow": "Arc-en-ciel choisi automatiquement",
+      "save": "Enregistrer",
+      "addColour": "Ajouter une couleur",
+      "addColourPlaceholder": "Orange signalisation",
+      "add": "Ajouter"
+    },
+    "toast": {
+      "materialAdded": "Matière {name} ajoutée. Donnez-lui au moins une couleur pour la proposer.",
+      "materialOn": "La matière {name} est maintenant disponible.",
+      "materialOff": "La matière {name} n’est plus disponible.",
+      "materialRenamed": "Matière {from} renommée en {to}.",
+      "materialRemoved": "La matière {name} et ses couleurs ont été supprimées. Les anciens tickets restent tels quels.",
+      "materialUp": "Matière {name} montée d’un cran.",
+      "materialDown": "Matière {name} descendue d’un cran.",
+      "colourAdded": "Couleur {name} ajoutée en {material}.",
+      "colourUpdated": "Couleur {name} modifiée en {material}.",
+      "colourOn": "La couleur {name} est maintenant disponible en {material}.",
+      "colourOff": "La couleur {name} n’est plus disponible en {material}.",
+      "colourRemoved": "La couleur {name} a été retirée de {material}. Les anciens tickets restent tels quels.",
+      "colourUp": "Couleur {name} montée d’un cran en {material}.",
+      "colourDown": "Couleur {name} descendue d’un cran en {material}."
+    },
+    "refused": {
+      "colourName": "Donnez à la couleur un nom de 1 à 40 caractères.",
+      "swatch": "Choisissez un type de pastille valable.",
+      "colour": "Choisissez une couleur valable.",
+      "secondColour": "Choisissez une seconde teinte de dégradé valable.",
+      "materialName": "Le nom d’une matière doit faire de 1 à 40 caractères.",
+      "materialTaken": "{name} est déjà au catalogue.",
+      "materialGone": "Cette matière n’existe plus.",
+      "direction": "Choisissez un sens valable.",
+      "materialAtEnd": "Cette matière est déjà en bout de liste.",
+      "colourTaken": "{material} a déjà une couleur nommée {name}.",
+      "colourGone": "Cette couleur n’existe plus.",
+      "colourAtEnd": "Cette couleur est déjà en bout de liste."
+    }
+  },
+  "adminPrints": {
+    "kicker": "Admin · qui a envoyé quoi",
+    "title": "Impressions par personne",
+    "lead": "Choisissez une ou plusieurs personnes pour voir tout ce qu’elles ont envoyé, quel qu’en soit l’état — en attente, sur le plateau, terminé ou refusé. Choisissez quelqu’un une seconde fois pour le retirer.",
+    "people": "Personnes",
+    "you": "vous",
+    "suspended": "suspendu",
+    "clear": "Effacer",
+    "nobody": "Personne de choisi. Choisissez quelqu’un ci-dessus.",
+    "and": "et",
+    "nothingFrom": "Rien de {whose} pour l’instant",
+    "ticketsFrom": "{count, plural, one {# ticket} other {# tickets}} de {whose}",
+    "noUploads": "Aucun envoi.",
+    "nothingOlder": "Rien de plus ancien.",
+    "older": "Tickets plus anciens"
+  },
+  "adminBenefits": {
+    "kicker": "Pourboires",
+    "title": "Ce qui vous revient",
+    "lead": "Les pourboires qu’on peut vous proposer en demandant une impression. Marquez ceux que vous préférez en ce moment — ils sont étoilés sur le formulaire de commande, pour qu’on sache ce qui vous ferait vraiment plaisir. Retirez-en un pour l’enlever de la liste sans toucher aux anciennes demandes qui l’ont proposé.",
+    "addLabel": "Ajouter un pourboire",
+    "addPlaceholder": "Une tournée de cafés",
+    "add": "Ajouter",
+    "rename": "Renommer {label}",
+    "save": "Enregistrer",
+    "preferred": "★ Préféré",
+    "markPreferred": "Marquer comme préféré",
+    "retire": "Retirer",
+    "empty": "Aucun pourboire sur la liste — ajoutez-en un ci-dessus, sinon personne ne peut en proposer.",
+    "retired": "Retirés",
+    "restore": "Remettre",
+    "toast": {
+      "added": "Sur la liste : « {label} »",
+      "renamed": "Nouveau nom : « {label} »",
+      "preferred": "Parmi vos préférés : « {label} »",
+      "notPreferred": "Plus parmi vos préférés : « {label} »",
+      "restored": "De retour sur la liste : « {label} »",
+      "retired": "Hors de la liste : « {label} »"
+    },
+    "refused": {
+      "noName": "Donnez un nom au pourboire.",
+      "tooLong": "Restez bref — moins de 80 caractères.",
+      "checkName": "Vérifiez le nom.",
+      "ownerOnly": "Seule la personne qui s’occupe de l’imprimante gère les pourboires.",
+      "duplicate": "« {label} » est déjà sur la liste.",
+      "gone": "Ce pourboire n’existe plus."
+    }
+  },
+  "adminInvites": {
+    "kicker": "Admin · qui a sa table",
+    "title": "La liste des invités",
+    "lead": "{members, plural, one {# personne peut} other {# personnes peuvent}} vous envoyer des modèles, et {open, plural, one {# invitation est} other {# invitations sont}} encore en attente. Les liens expirent au bout de {days} jours et ne servent qu’une fois.",
+    "whoIsIn": "Qui est entré",
+    "suspended": "Suspendu",
+    "theirPrints": "Ses impressions",
+    "invitations": "Invitations",
+    "none": "Personne pour l’instant. La salle est bien calme.",
+    "invitedBy": "invitation envoyée par {name} · {when}",
+    "state": {
+      "Pending": "En attente",
+      "Accepted": "Acceptée",
+      "Revoked": "Retirée",
+      "Expired": "Expirée"
+    },
+    "expires": "expire {when}",
+    "joined": "acceptée {when}",
+    "sendAgain": "Renvoyer",
+    "withdraw": "Retirer",
+    "form": {
+      "title": "Inviter quelqu’un",
+      "lead": "La personne reçoit un lien qui ne sert qu’une fois et expire au bout d’une semaine. Il n’y a pas d’autre entrée.",
+      "email": "Adresse e-mail",
+      "name": "Nom (facultatif)",
+      "send": "Envoyer l’invitation",
+      "sending": "Envoi…",
+      "emailed": "Envoyé · {email} a reçu un lien par e-mail",
+      "created": "Invitation créée pour {email}",
+      "note": "ne sert qu’une fois, expire dans 7 jours"
+    },
+    "handover": {
+      "title": "À transmettre — {note}",
+      "link": "Lien de connexion à transmettre",
+      "copy": "Copier",
+      "copied": "Copié",
+      "help": "Personne n’a reçu d’e-mail — aucun serveur de courrier n’est configuré. Transmettez-le comme vous le feriez d’habitude."
+    },
+    "reset": {
+      "summary": "Mot de passe oublié ?",
+      "help": "Crée un lien à usage unique qui permet à {name} de choisir un nouveau mot de passe, valable {minutes} minutes. Il ne connecte personne, il déconnecte {name} partout, et il est consigné dans le journal.",
+      "submit": "Réinitialiser le mot de passe",
+      "working": "Création…",
+      "sent": "Envoyé à {email}. Le lien est dans le message et nulle part ailleurs — pas même ici.",
+      "note": "ne sert qu’une fois, expire dans {minutes} minutes"
+    },
+    "access": {
+      "revoke": "Couper l’accès ?",
+      "suspended": "Suspendu",
+      "revokeHelp": "Déconnecte {name} partout et refuse toute nouvelle connexion. Ses tickets, ses commentaires et son historique restent exactement tels quels, et vous pouvez rendre l’accès à tout moment. Consigné dans le journal.",
+      "suspendedHelp": "{name} ne peut pas se connecter. Rendre l’accès lui permet de revenir avec le mot de passe ou la clé d’accès qu’il avait — rien n’a été supprimé.",
+      "revokeName": "Couper l’accès à {name}",
+      "restoreName": "Rendre l’accès à {name}",
+      "working": "En cours…"
+    },
+    "refused": {
+      "alreadyMember": "{email} a déjà un compte.",
+      "alreadyInvited": "{email} a déjà une invitation qui n’a pas encore servi.",
+      "notOpen": "Cette invitation n’est plus ouverte.",
+      "notAnEmail": "Cela ne ressemble pas à une adresse e-mail.",
+      "checkForm": "Vérifiez le formulaire.",
+      "waiting": "Cette adresse a déjà une invitation en attente.",
+      "notSent": "L’invitation n’a pas pu partir. Vérifiez le transport du courrier, puis réessayez.",
+      "noSuchMember": "Ce membre n’existe pas.",
+      "linkFailed": "Ce lien n’a pas pu être créé. Réessayez.",
+      "ownerStays": "La personne qui s’occupe de l’imprimante ne peut pas être suspendue — l’application serait verrouillée."
+    }
+  },
+  "adminAudit": {
+    "kicker": "Admin · le registre",
+    "title": "Journal",
+    "lead": "Chaque action qui change qui peut entrer, ou ce qu’il advient du modèle de quelqu’un. Rien ici n’est jamais modifié ni effacé.",
+    "refusalsToday": "{count, plural, one {# refus dans la dernière journée} other {# refus dans la dernière journée}}",
+    "worthALook": "— à regarder si c’est plus que prévu.",
+    "lens": {
+      "all": "Tout",
+      "access": "Qui est entré",
+      "uploads": "Modèles",
+      "settings": "Réglages"
+    },
+    "column": {
+      "when": "Quand",
+      "action": "Action",
+      "who": "Qui",
+      "what": "Quoi",
+      "from": "Depuis"
+    },
+    "empty": "Rien d’enregistré pour l’instant.",
+    "detail": {
+      "reason": "motif : {value}",
+      "title": "titre : {value}",
+      "filename": "fichier : {value}",
+      "format": "format : {value}",
+      "dims": "dimensions : {value}",
+      "role": "rôle : {value}"
+    },
+    "showing": "Les {count} plus récents.",
+    "showingOfMore": "Les {count} plus récents, sur davantage.",
+    "dashboard": {
+      "unit": {
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} j"
+      },
+      "size": {
+        "under1": "moins de 1 Mo",
+        "1to10": "1 – 10 Mo",
+        "10to50": "10 – 50 Mo",
+        "over50": "plus de 50 Mo"
+      },
+      "refusals": {
+        "kicker": "{days} derniers jours",
+        "title": "Ce qui est refusé",
+        "one": "refus",
+        "many": "refus",
+        "none": "Personne n’a été refoulé. C’est la lecture attendue — ce panneau est là pour la semaine où ce ne sera pas le cas.",
+        "someone": "quelqu’un"
+      },
+      "stages": {
+        "kicker": "Sur le tableau en ce moment",
+        "title": "Où le travail attend",
+        "longest": "Le plus long",
+        "usually": "D’habitude",
+        "usuallyHelp": "<em>D’habitude</em>, c’est la durée médiane de cette étape, mesurée dans le journal. Une file longue mais rapide n’est pas le même problème qu’une file courte et lente."
+      },
+      "mix": {
+        "kicker": "{count, plural, one {# demande en tout} other {# demandes en tout}}",
+        "title": "Ce qui est demandé",
+        "empty": "Rien d’envoyé pour l’instant.",
+        "material": "Matière",
+        "colour": "Couleur",
+        "size": "Taille de fichier · le plus gros {largest}"
+      }
+    }
   }
 }

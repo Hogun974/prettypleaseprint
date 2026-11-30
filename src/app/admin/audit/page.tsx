@@ -8,6 +8,7 @@ import { languageName } from "@/i18n/locales";
 import { isSlicer, slicerName } from "@/lib/slicers";
 import { THEME_KEY, isThemeChoice } from "@/lib/theme";
 import { relativeTime } from "@/lib/catalog";
+import { relativeTimeVoice } from "@/i18n/server";
 import { AppHeader } from "@/components/app-header";
 import { AuditDashboard } from "@/components/audit-dashboard";
 import { REFUSAL_ACTIONS, mix, refusals, stages } from "@/lib/dashboard";
@@ -30,15 +31,20 @@ export const dynamic = "force-dynamic";
  * arrives with, none of which a log can answer by being scrolled. They are pure
  * aggregation over rows that already existed (`src/lib/dashboard.ts`); nothing
  * new is recorded for them.
+ *
+ * Its words are `adminAudit` in messages/, owner-only and read on the server,
+ * the panels' included. What stays as it was recorded: the verbs
+ * (`story.created`), the subjects and the values in a row's detail — a log
+ * line is searchable because it is one language (docs/i18n.md).
  */
 
 type Lens = "all" | "access" | "uploads" | "settings";
 
-const LENSES: Array<{ key: Lens; label: string; actions?: string[] }> = [
-  { key: "all", label: "Everything" },
+/** Each lens's label is `adminAudit.lens.<key>`. */
+const LENSES: Array<{ key: Lens; actions?: string[] }> = [
+  { key: "all" },
   {
     key: "access",
-    label: "Who got in",
     actions: [
       "invite.sent", "invite.resent", "invite.revoked", "invite.accepted",
       "invite.rejected", "auth.signed_in", "auth.signed_out", "user.role_changed",
@@ -47,14 +53,13 @@ const LENSES: Array<{ key: Lens; label: string; actions?: string[] }> = [
   },
   {
     key: "uploads",
-    label: "Models",
     actions: [
       "story.created", "upload.rejected", "story.status_changed",
       "story.declined", "story.flagged", "story.priority_changed", "file.downloaded",
     ],
   },
   // What the owner changed about the instance itself (#104).
-  { key: "settings", label: "Settings", actions: ["settings.changed"] },
+  { key: "settings", actions: ["settings.changed"] },
 ];
 
 /**
@@ -87,7 +92,7 @@ export default async function AuditPage({
 
   const where: Prisma.AuditEventWhereInput = actions ? { action: { in: actions } } : {};
 
-  const [events, refusalsToday, refusalPanel, stagePanel, mixPanel, tSettings, tThemes] = await Promise.all([
+  const [events, refusalsToday, refusalPanel, stagePanel, mixPanel, tSettings, tThemes, t, voice] = await Promise.all([
     db.auditEvent.findMany({ where, orderBy: { at: "desc" }, take: 200 }),
     db.auditEvent.count({
       where: {
@@ -100,6 +105,8 @@ export default async function AuditPage({
     mix(),
     getTranslations("auditSettings"),
     getTranslations("themes"),
+    getTranslations("adminAudit"),
+    relativeTimeVoice(),
   ]);
   // A theme by the name /me and the settings page give it; nothing stored is
   // the diner, the built-in default. A value this build has no theme for (a
@@ -116,21 +123,19 @@ export default async function AuditPage({
       <AppHeader user={admin} active="/admin/audit" />
 
       <main className="mx-auto w-full max-w-[1180px] px-[26.4px] pb-[80px] pt-[35.2px]">
-        <Kicker>Admin · the record</Kicker>
+        <Kicker>{t("kicker")}</Kicker>
         <h1 className="m-0 mb-[13.2px] text-[46px] leading-[0.98] text-ink">
-          Audit log
+          {t("title")}
         </h1>
         <p className="m-0 mb-[26.4px] max-w-[620px] text-[16.5px] leading-[1.5] text-ink-2 text-pretty">
-          Every action that changes who can get in, or what happens to
-          someone&rsquo;s model. Nothing here is ever edited or removed.
+          {t("lead")}
           {refusalsToday > 0 && (
             <>
               {" "}
               <strong className="font-bold text-cherry-dk">
-                {refusalsToday} refusal{refusalsToday === 1 ? "" : "s"} in the
-                last day
+                {t("refusalsToday", { count: refusalsToday })}
               </strong>{" "}
-              — worth a look if that is more than you expect.
+              {t("worthALook")}
             </>
           )}
         </p>
@@ -147,7 +152,7 @@ export default async function AuditPage({
                 l.key === lens ? "bg-cherry-dk text-cream" : "bg-porcelain text-ink hover:bg-sun"
               }`}
             >
-              {l.label}
+              {t(`lens.${l.key}`)}
             </Link>
           ))}
         </nav>
@@ -156,12 +161,12 @@ export default async function AuditPage({
           <table className="w-full min-w-[46rem] border-collapse">
             <thead>
               <tr className="border-b-[3px] border-ink bg-cream-2">
-                {["When", "Action", "Who", "What", "From"].map((h) => (
+                {(["when", "action", "who", "what", "from"] as const).map((h) => (
                   <th
                     key={h}
                     className="px-[17.6px] py-[11px] text-left font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-ink"
                   >
-                    {h}
+                    {t(`column.${h}`)}
                   </th>
                 ))}
               </tr>
@@ -170,7 +175,7 @@ export default async function AuditPage({
               {events.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-[17.6px] py-[22px] font-mono text-[12px] uppercase text-ink-3">
-                    Nothing recorded yet.
+                    {t("empty")}
                   </td>
                 </tr>
               )}
@@ -178,7 +183,7 @@ export default async function AuditPage({
                 <tr key={e.id} className="border-b-2 border-dashed border-rule last:border-b-0">
                   <td className="whitespace-nowrap px-[17.6px] py-[11px] align-top font-mono text-[12px] tabular-nums text-ink-3">
                     <time dateTime={e.at.toISOString()} title={e.at.toISOString()}>
-                      {relativeTime(e.at)}
+                      {relativeTime(e.at, voice)}
                     </time>
                   </td>
                   <td className="whitespace-nowrap px-[17.6px] py-[11px] align-top">
@@ -194,7 +199,12 @@ export default async function AuditPage({
                   <td className="px-[17.6px] py-[11px] align-top text-[13.5px]">
                     <span className="font-mono text-[12.5px]">{e.subject ?? "—"}</span>
                     {e.detail != null && (
-                      <Detail detail={e.detail as Record<string, unknown>} t={tSettings} themeName={themeName} />
+                      <Detail
+                        detail={e.detail as Record<string, unknown>}
+                        label={(field, value) => t(`detail.${field}`, { value })}
+                        t={tSettings}
+                        themeName={themeName}
+                      />
                     )}
                   </td>
                   <td className="px-[17.6px] py-[11px] align-top font-mono text-[12px] text-ink-3">
@@ -207,28 +217,34 @@ export default async function AuditPage({
         </div>
 
         <p className="m-0 mt-[13.2px] font-mono text-[11.5px] uppercase text-ink-3">
-          Showing the most recent {events.length}
-          {events.length === 200 ? " of more" : ""}.
+          {t(events.length === 200 ? "showingOfMore" : "showing", { count: events.length })}
         </p>
       </main>
     </>
   );
 }
 
-/** The few fields worth showing inline; the rest stay in the database. */
+/**
+ * The few fields worth showing inline; the rest stay in the database. The
+ * field's name is said in the reader's language (`adminAudit.detail`); its
+ * value is what was recorded, as it was recorded.
+ */
+const INTERESTING = ["reason", "title", "filename", "format", "dims", "role"] as const;
+
 function Detail({
   detail,
+  label,
   t,
   themeName,
 }: {
   detail: Record<string, unknown>;
+  label: (field: (typeof INTERESTING)[number], value: string) => string;
   t: SettingsTranslator;
   themeName: (value: unknown) => string;
 }) {
-  const interesting = ["reason", "title", "filename", "format", "dims", "role"];
-  const shown = interesting
+  const shown = INTERESTING
     .filter((k) => detail[k] != null)
-    .map((k) => `${k}: ${String(detail[k])}`);
+    .map((k) => label(k, String(detail[k])));
   const changes = detail.changes;
   const hasChanges = changes != null && typeof changes === "object" && !Array.isArray(changes);
   if (shown.length === 0 && !hasChanges) return null;

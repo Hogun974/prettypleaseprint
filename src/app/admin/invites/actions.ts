@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/authz";
 import { requireFreshAuth } from "@/lib/reauth";
 import { authMethods } from "@/lib/auth-methods";
 import { getTranslations } from "next-intl/server";
+import { say } from "@/i18n/spoken";
 import { record } from "@/lib/audit";
 import { passwordResetEmail, sendMail, voiceFor } from "@/lib/email";
 import {
@@ -28,6 +29,12 @@ export type InviteFormState = {
   /** The address that was invited. */
   sent?: string;
   /**
+   * What happened, said here on the server in the owner's language — as is
+   * `error`. The client components that show it carry no words of their own
+   * (src/i18n/client-groups.ts).
+   */
+  notice?: string;
+  /**
    * Present only when there was nowhere to mail the link, so the admin has to
    * hand it over. Deliberately not returned when mail worked — see
    * CreatedInvite in src/lib/invites.ts.
@@ -35,8 +42,10 @@ export type InviteFormState = {
   handoverUrl?: string;
 };
 
+const NOT_AN_EMAIL = "That does not look like an email address.";
+
 const InviteSchema = z.object({
-  email: z.email("That does not look like an email address."),
+  email: z.email(NOT_AN_EMAIL),
   name: z.string().trim().max(80).optional(),
 });
 
@@ -49,13 +58,18 @@ export async function sendInviteAction(
   // An invitation mints a whole new account, which outlives any stolen
   // session. Prove it is you.
   await requireFreshAuth("/admin/invites");
+  // What the owner reads comes back in their language; in English, the
+  // sentences these always were.
+  const t = await getTranslations("adminInvites");
 
   const parsed = InviteSchema.safeParse({
     email: formData.get("email"),
     name: formData.get("name") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+    const issue = parsed.error.issues[0];
+    if (!issue) return { error: t("refused.checkForm") };
+    return { error: issue.message === NOT_AN_EMAIL ? t("refused.notAnEmail") : issue.message };
   }
 
   try {
@@ -75,17 +89,18 @@ export async function sendInviteAction(
       },
     });
     revalidatePath("/admin/invites");
-    return { sent: invite.email, handoverUrl };
+    return {
+      sent: invite.email,
+      handoverUrl,
+      notice: t(handoverUrl ? "form.created" : "form.emailed", { email: invite.email }),
+    };
   } catch (e) {
-    if (e instanceof InviteError) return { error: e.message };
+    if (e instanceof InviteError) return { error: await say(e) };
     if (isUniqueViolation(e)) {
-      return { error: "That address already has an invite waiting." };
+      return { error: t("refused.waiting") };
     }
     console.error("invite failed", e);
-    return {
-      error:
-        "The invite could not be sent. Check the mail transport and try again.",
-    };
+    return { error: t("refused.notSent") };
   }
 }
 
@@ -140,13 +155,14 @@ export async function resetPasswordAction(
   // A reset link is the ability to become somebody else. This is the single
   // most valuable thing a captured admin session could be pointed at.
   await requireFreshAuth("/admin/invites");
+  const t = await getTranslations("adminInvites");
   const userId = String(formData.get("userId") ?? "");
 
   const target = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, name: true, preferredLocale: true },
   });
-  if (!target) return { error: "No such member." };
+  if (!target) return { error: t("refused.noSuchMember") };
 
   let url: string;
   try {
@@ -156,7 +172,7 @@ export async function resetPasswordAction(
     url = await issuePasswordSetupUrl(target.id);
   } catch (error) {
     console.error("password reset failed", error);
-    return { error: "That link could not be created. Try again." };
+    return { error: t("refused.linkFailed") };
   }
 
   // A transport that refuses is treated as no transport: the link already
@@ -188,7 +204,9 @@ export async function resetPasswordAction(
   revalidatePath("/admin/invites");
   // Same rule as invitations: when the link was delivered it stays inside the
   // message, so not even the admin who triggered it can replay it.
-  return delivered ? { sent: target.email } : { sent: target.email, handoverUrl: url };
+  return delivered
+    ? { sent: target.email, notice: t("reset.sent", { email: target.email }) }
+    : { sent: target.email, handoverUrl: url };
 }
 
 /**
@@ -216,18 +234,19 @@ export async function setMemberAccessAction(
   await requireFreshAuth("/admin/invites");
   const userId = String(formData.get("userId") ?? "");
   const revoke = String(formData.get("revoke") ?? "") === "true";
+  const t = await getTranslations("adminInvites");
 
   const target = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, name: true, role: true, banned: true },
   });
-  if (!target) return { error: "No such member." };
+  if (!target) return { error: t("refused.noSuchMember") };
 
   // The printer owner is the only way back into the admin surface. Suspending
   // them locks the app permanently, so the guard is here rather than only in
   // the UI, which renders no control for them anyway.
   if (target.role === "admin") {
-    return { error: "The printer owner cannot be suspended — that would lock the app." };
+    return { error: t("refused.ownerStays") };
   }
 
   await db.user.update({
