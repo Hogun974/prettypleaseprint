@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 
 import { setMemberAccessAction, type InviteFormState } from "@/app/admin/invites/actions";
 import { Notice } from "@/components/ui";
+import { withoutActionFields } from "@/lib/form-action-fields";
 
 /**
  * Its words come from the server page that draws it (adminInvites), as
@@ -78,7 +79,7 @@ export function MemberAccess({
       >
         {labels.summary}
       </summary>
-      <form action={formAction} className="mt-[8px] max-w-[560px]">
+      <form ref={withoutActionFields} action={formAction} className="mt-[8px] max-w-[560px]">
         <input type="hidden" name="userId" value={userId} />
         <input type="hidden" name="revoke" value={suspended ? "false" : "true"} />
         <div className="rounded-card border-[3px] border-ink bg-cream-2 p-[11px]">

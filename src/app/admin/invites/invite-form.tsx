@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { sendInviteAction, type InviteFormState } from "./actions";
 import { Button, Input, Label, Notice } from "@/components/ui";
+import { withoutActionFields } from "@/lib/form-action-fields";
 import { HandoverLink, type HandoverLabels } from "@/components/handover-link";
 
 /**
@@ -38,6 +39,8 @@ export function InviteForm({ labels }: { labels: InviteFormLabels }) {
     {},
   );
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => withoutActionFields(formRef.current), []);
 
   useEffect(() => {
     if (state.sent) formRef.current?.reset();
